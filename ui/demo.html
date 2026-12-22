@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<title>Caudal, demo</title>
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="preload" href="fuentes/cascadia-code-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="cabecera">
+  <canvas id="logo" width="72" height="60" aria-hidden="true"></canvas>
+  <div class="cabecera-texto">
+    <h1>Caudal <span id="version"></span></h1>
+    <p id="resumen">Leyendo tus registros</p>
+    <p id="raiz"></p>
+  </div>
+</header>
+
+<nav class="vistas" aria-label="Vistas">
+  <button type="button" data-vista="ahora" aria-current="page">Ahora</button>
+  <button type="button" data-vista="proyectos">Proyectos</button>
+  <button type="button" data-vista="registro">Registro</button>
+</nav>
+
+<main id="contenido" tabindex="-1">
+  <section id="v-ahora" aria-label="Ahora">
+    <h2>Te queda</h2>
+    <div id="limites" class="limites"></div>
+    <h2 id="titulo-agentes">Trabajando</h2>
+    <div id="agentes" class="agentes"></div>
+    <h2>Esta semana, por proyecto</h2>
+    <div id="semana"></div>
+  </section>
+  <section id="v-proyectos" aria-label="Proyectos" hidden></section>
+  <section id="v-registro" aria-label="Registro" hidden></section>
+  <section id="v-ficha" aria-label="Proyecto" hidden></section>
+</main>
+
+<footer class="consola">
+  <div id="sugerencias" class="sugerencias" role="listbox" aria-label="Órdenes" hidden></div>
+  <div id="atajos" class="atajos" hidden></div>
+  <form id="orden">
+    <label for="entrada" aria-hidden="true">&gt;</label>
+    <input id="entrada" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="sugerencias" aria-autocomplete="list"
+      aria-label="Busca un proyecto o escribe una orden" placeholder="Escribe para buscar un proyecto, o / para ver las órdenes">
+  </form>
+  <div class="pie">
+    <button type="button" id="ver-atajos" aria-expanded="false" aria-controls="atajos">? atajos</button>
+    <button type="button" id="quieto">Pausar animación</button>
+    <p id="pie"></p>
+  </div>
+</footer>
+<div id="globo" class="globo" role="tooltip" hidden></div>
+<p id="aviso" class="aviso" role="status" aria-live="polite"></p>
+<script src="demo.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

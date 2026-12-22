@@ -1,0 +1,49 @@
+{
+  "name": "caudal",
+  "productName": "Caudal",
+  "version": "1.0.0",
+  "description": "Lo que te queda en Claude, Codex y Antigravity, y en qué proyecto se va cada token.",
+  "author": "Pedro Gómez",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/escritorio/principal.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "node src/nucleo/servidor.js",
+    "test": "node tests/nucleo.test.js",
+    "empaquetar": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "dev.pedrogomez.caudal",
+    "files": [
+      "src/**",
+      "ui/**",
+      "!ui/demo.*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "recursos"
+    },
+    "win": {
+      "icon": "recursos/icono.png",
+      "target": "nsis"
+    },
+    "electronLanguages": [
+      "es",
+      "en-US"
+    ],
+    "compression": "normal",
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Instalar-Caudal.exe",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}
