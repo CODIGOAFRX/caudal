@@ -18,6 +18,12 @@ Aplicación de escritorio para Windows que reúne lo que queda en las suscripcio
 
 Caudal no lee ni guarda claves. Del archivo de credenciales de Claude sólo coge el nombre del plan. El histórico propio está en `~/.caudal/caudal.db`; si se borra, se reconstruye con lo que los clientes conserven.
 
+## Proyectos nuevos
+
+La primera caja de «Proyectos» crea la carpeta, le pone las skills y abre un chat de la IA elegida. Las skills salen de `.claude/skills` y `.agents/skills` de la carpeta donde viven los proyectos y se copian a `.claude/skills` (Claude) o `.agents/skills` (Codex y Antigravity). Con Claude se copian también los subagentes y `settings.json`; los permisos de `settings.local.json`, no. Se copian porque, si el proyecto tiene su propio Git, ninguna IA mira más arriba.
+
+Claude y Codex se abren en su aplicación con `claude://code/new` y `codex://new`, o en la consola. Antigravity, en la consola.
+
 ## Cómo se cuenta
 
 - Cada respuesta se suma una vez, por su identificador.

@@ -95,7 +95,7 @@ export function abiertasClaude(casa = CASA) {
   for (const f of n) {
     try {
       const d = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-      if (d.sessionId && vivo(d.pid)) salida.push({ sesion: `claude:${d.sessionId}`, estado: d.status, titulo: d.name, desde: d.promptedAt ?? d.statusUpdatedAt ?? d.updatedAt, cambio: d.updatedAt });
+      if (d.sessionId && vivo(d.pid)) salida.push({ sesion: `claude:${d.sessionId}`, estado: d.status, titulo: d.name, cwd: d.cwd, desde: d.promptedAt ?? d.statusUpdatedAt ?? d.updatedAt, cambio: d.updatedAt });
     } catch { /* a medio escribir */ }
   }
   return salida;

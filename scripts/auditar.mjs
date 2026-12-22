@@ -18,7 +18,7 @@ const revisar = () => {
   for (const b of document.querySelectorAll('button, select, input, textarea')) {
     if (!b.checkVisibility()) continue;
     if (!(b.textContent.trim() || b.getAttribute('aria-label') || b.labels?.length)) malos.push(`sin nombre: ${b.outerHTML.slice(0, 60)}`);
-    const r = b.getBoundingClientRect(); if (r.height < 24 && !b.closest('p, th, .agente-linea')) malos.push(`pequeño ${Math.round(r.height)}px: ${b.textContent.trim().slice(0, 20) || b.id}`);
+    const r = (b.matches('[type=checkbox], [type=radio]') ? b.closest('label') : b).getBoundingClientRect(); if (r.height < 24 && !b.closest('p, th, .agente-linea')) malos.push(`pequeño ${Math.round(r.height)}px: ${b.textContent.trim().slice(0, 20) || b.id}`);
   }
   const m = document.querySelector('#contenido'); if (m.scrollWidth > m.clientWidth + 1) malos.push(`desborda ${m.scrollWidth}/${m.clientWidth}`);
   for (const t of document.querySelectorAll('.tabla')) if (t.checkVisibility() && t.scrollWidth > t.clientWidth + 1) malos.push(`tabla con desplazamiento ${t.scrollWidth}/${t.clientWidth}`);
@@ -28,8 +28,8 @@ await Promise.all([[1440, 900], [390, 844]].flatMap(([width, height]) => ['', '?
   const p = await nav.newPage({ viewport: { width, height } }); const fallos = [];
   p.on('pageerror', (e) => fallos.push(`error: ${e.message}`));
   await p.goto(`http://localhost:4620/demo.html${q}`); await p.waitForTimeout(700);
-  for (const v of ['ahora', 'proyectos', 'registro', 'ficha']) {
-    if (v === 'ficha') { await p.click('.vistas [data-vista=proyectos]'); if (!await p.locator('tr[data-abre]').count()) continue; await p.locator('tr[data-abre] button').first().click(); } else await p.click(`.vistas [data-vista=${v}]`);
+  for (const v of ['ahora', 'proyectos', 'registro', 'ficha', 'nuevo']) {
+    if (v === 'ficha') { await p.click('.vistas [data-vista=proyectos]'); if (!await p.locator('#cajas .entrar').count()) continue; await p.locator('#cajas .entrar').first().click(); } else if (v === 'nuevo') { await p.click('.vistas [data-vista=proyectos]'); await p.click('.mas'); await p.fill('#nuevo-nombre', 'mi-tienda'); if (await p.locator('summary').first().isVisible()) await p.locator('#nuevo-skills summary').click(); } else await p.click(`.vistas [data-vista=${v}]`);
     await p.waitForTimeout(400);
     for (const m of await p.evaluate(revisar)) fallos.push(`${v}: ${m}`);
   }

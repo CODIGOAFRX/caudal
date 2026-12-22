@@ -1,12 +1,14 @@
 // Ventana de Caudal. El núcleo corre en otro proceso para que leer registros no congele la interfaz.
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, Notification, protocol, utilityProcess } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, Notification, protocol, shell, utilityProcess } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const UI = path.resolve(AQUI, '../../ui');
-const METODOS = new Set(['estado', 'proyecto', 'sesiones', 'csv', 'refrescar', 'guardarProyecto', 'crearProyecto', 'abrir']);
+const METODOS = new Set(['estado', 'proyecto', 'sesiones', 'csv', 'refrescar', 'guardarProyecto', 'skills', 'crearProyecto', 'abrir']);
+
+const ENLACES = /^(claude:\/\/code\/new\?folder=|codex:\/\/new\?path=)[^\s"&]+$/;
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'caudal', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -19,6 +21,11 @@ function arrancarNucleo() {
   nucleo = utilityProcess.fork(path.join(AQUI, 'proceso.js'), process.env.CAUDAL_CARPETA ? [process.env.CAUDAL_CARPETA] : [], { serviceName: 'Caudal núcleo' });
   nucleo.on('message', (m) => {
     if (m.cambio) { ventana?.webContents.send('cambio'); vigilar(m.minimos); return; }
+    if (m.enlace) {
+      const contesta = (fallo) => nucleo.postMessage({ vuelta: m.vuelta, fallo });
+      if (ENLACES.test(m.enlace)) shell.openExternal(m.enlace).then(() => contesta(), () => contesta('No se ha podido abrir la aplicación. Prueba en la consola')); else contesta('Enlace no permitido');
+      return;
+    }
     const p = pendientes.get(m.id);
     if (!p) return;
     pendientes.delete(m.id);

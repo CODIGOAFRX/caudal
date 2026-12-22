@@ -12,16 +12,16 @@ const exe = (n) => (process.platform === 'win32' ? `${n}.exe` : n);
 
 export const buscarClaude = () => primero(path.join(os.homedir(), '.local/bin', exe('claude')), enPath(exe('claude')));
 export const buscarAgy = () => primero(path.join(LOCAL, 'agy/bin/agy.exe'), enPath(exe('agy')));
-let codexVisto;
-export async function buscarCodex() {
-  if (codexVisto && fs.existsSync(codexVisto)) return codexVisto;
-  codexVisto = enPath(exe('codex'));
-  if (!codexVisto && process.platform === 'win32') {
-    const dir = (await ejecutar('powershell.exe', ['-NoProfile', '-Command', '(Get-AppxPackage OpenAI.Codex).InstallLocation'], 15000)).trim().split(/\r?\n/).at(-1);
-    codexVisto = dir ? primero(path.join(dir, 'app/resources/codex.exe')) : null;
-  }
-  return codexVisto;
+// La aplicación de Codex trae dentro el programa de consola. Su carpeta cambia con cada actualización.
+let codexApp;
+export async function buscarCodexApp() {
+  if (process.platform !== 'win32') return null;
+  if (codexApp && fs.existsSync(await codexApp.catch(() => '') ?? '')) return codexApp;
+  codexApp = ejecutar('powershell.exe', ['-NoProfile', '-Command', '(Get-AppxPackage OpenAI.Codex).InstallLocation'], 15000)
+    .then((t) => { const dir = t.trim().split(/\r?\n/).at(-1); return dir ? primero(path.join(dir, 'app/resources/codex.exe')) : null; });
+  return codexApp;
 }
+export const buscarCodex = async () => enPath(exe('codex')) ?? buscarCodexApp();
 
 export function ejecutar(programa, args, plazo = 30000, opciones = {}) {
   return new Promise((ok, mal) => {

@@ -7,6 +7,6 @@ async function pedir(m, ...a) {
 }
 const remoto = {
   alCambiar(fn) { new EventSource('/api/cambios').onmessage = fn; },
-  ...Object.fromEntries(['estado', 'proyecto', 'sesiones', 'csv', 'refrescar', 'guardarProyecto', 'crearProyecto', 'abrir'].map((m) => [m, (...a) => pedir(m, ...a)])),
+  ...Object.fromEntries(['estado', 'proyecto', 'sesiones', 'csv', 'refrescar', 'guardarProyecto', 'skills', 'crearProyecto', 'abrir'].map((m) => [m, (...a) => pedir(m, ...a)])),
 };
 export const fuente = window.caudal ?? window.caudalDemo ?? remoto;

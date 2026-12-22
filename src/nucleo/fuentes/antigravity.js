@@ -47,7 +47,7 @@ export function archivosAntigravity(casa = CASA) {
       try {
         const s = fs.statSync(ruta);
         let { size: tamano, mtimeMs: mtime } = s;
-        try { const w = fs.statSync(`${ruta}-wal`); tamano += w.size; mtime = Math.max(mtime, w.mtimeMs); } catch { /* sin WAL */ }
+        try { const w = fs.statSync(`${ruta}-wal`); if (w.size) { tamano += w.size; mtime = Math.max(mtime, w.mtimeMs); } /* vacío: lo crea la propia lectura */ } catch { /* sin WAL */ }
         salida.push({ ruta, tamano, mtime: Math.round(mtime) });
       } catch { /* ha desaparecido */ }
     }

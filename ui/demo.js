@@ -105,7 +105,7 @@
   window.caudalDemo = {
     alCambiar(fn) { avisar = fn; },
     async estado() {
-      return copia({ ahora: Date.now(), version: '1.0.0', raices: ['~/proyectos'], progreso: null, lanzables: { claude: true, agy: true }, servicios, agentes: vivos, anterior: null, proyectos: proyectos(), dias: enDias(usos), cuenta: {} });
+      return copia({ ahora: Date.now(), version: '1.1.0', raices: ['~/proyectos'], progreso: null, lanzables: { claude: ['app', 'consola'], codex: ['app', 'consola'], antigravity: modo.has('vacio') || modo.has('peor') ? [] : ['consola'] }, servicios, agentes: vivos, anterior: null, proyectos: proyectos(), dias: enDias(usos), cuenta: {} });
     },
     async proyecto(id) {
       const l = usos.filter((u) => u.p === id); const ss = sesiones.filter((s) => s.proyectos[0] === id); const m = new Map();
@@ -117,7 +117,12 @@
     async csv() { return `\ufeffdia;servicio;proyecto;total;sin_cache\n${usos.map((u) => [u.dia, u.s, u.p, ...u.par].join(';')).join('\n')}\n`; },
     async refrescar() { await new Promise((r) => setTimeout(r, 700)); return true; },
     async guardarProyecto(id, d) { Object.assign(fichas.get(id), d); avisar(); return true; },
-    async crearProyecto(n) { if (fichas.has(n)) throw new Error(`Ya existe un proyecto llamado ${n}`); fichas.set(n, { estado: 'activo', fijado: false, notas: '' }); return n; },
-    async abrir(id, con) { throw new Error(con === 'carpeta' ? 'En la aplicación se abre la carpeta. Aquí no hay ninguna' : `En la aplicación se abre ${con === 'claude' ? 'Claude' : 'Antigravity'} en ${id}. Esto es sólo la demo`); },
+    async skills() {
+      if (modo.has('vacio')) return [];
+      return [['accesibilidad', 'Revisa contraste, teclado y lectores de pantalla'], ['base-de-datos', 'Diseña tablas y migraciones'], ['despliegue', 'Publica con los pasos de siempre'], ['diseno-web', 'Pantallas con criterio propio'], ['pruebas', 'Escribe las pruebas que hacen falta'], ['rendimiento', 'Mide antes de tocar'], ['revision', 'Repasa los cambios antes de entregarlos'], ['textos', 'Redacta en español de España'],
+        ...(modo.has('peor') ? Array.from({ length: 60 }, (_, i) => [`una-skill-con-un-nombre-larguisimo-que-no-cabe-${i}`, '']) : [])].map(([nombre, descripcion]) => ({ nombre, descripcion }));
+    },
+    async crearProyecto(n, { skills = [] } = {}) { if (fichas.has(n)) throw new Error(`Ya existe un proyecto llamado ${n}`); fichas.set(n, { estado: 'activo', fijado: false, notas: '' }); return { id: n, skills: skills.length, fallo: null }; },
+    async abrir(id, con) { throw new Error(con === 'carpeta' ? 'En la aplicación se abre la carpeta. Aquí no hay ninguna' : `En la aplicación se abriría ${{ claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity' }[con]} en esa carpeta. Esto es sólo la demo`); },
   };
 })();

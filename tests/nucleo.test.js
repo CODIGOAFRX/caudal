@@ -8,8 +8,10 @@ import { crearAtribucion } from '../src/nucleo/proyectos.js';
 import { crearConsultas, GENERAL } from '../src/nucleo/consultas.js';
 import { leerClaude, tipoClaude } from '../src/nucleo/fuentes/claude.js';
 import { leerCodex } from '../src/nucleo/fuentes/codex.js';
-import { campos } from '../src/nucleo/fuentes/antigravity.js';
+import { archivosAntigravity, campos } from '../src/nucleo/fuentes/antigravity.js';
 import { fechaClaude, interpretarAgy, interpretarClaude, interpretarCodex, ritmo } from '../src/nucleo/limites.js';
+import { IAS, preparar, skillsDe } from '../src/nucleo/taller.js';
+import { antigravityActiva, crearNucleo } from '../src/nucleo/nucleo.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'caudal-'));
 const raiz = path.join(tmp, 'Mis cosas', 'code');
@@ -99,6 +101,44 @@ await prueba('protobuf y tipos de acción', () => {
   assert.deepEqual(campos(Uint8Array.from([0x08, 0x96, 0x01]))[1], [150]);
   assert.throws(() => campos(Uint8Array.from([0x12, 0x09, 0x01])));
   assert.deepEqual(['Read', 'Edit', 'Bash', 'Agent', 'mcp__Claude_Browser__computer', 'TodoWrite'].map(tipoClaude), ['lee', 'escribe', 'ejecuta', 'delega', 'navega', 'piensa']);
+});
+
+await prueba('Antigravity: leer una conversación antigua no la hace parecer activa', () => {
+  const dir = path.join(tmp, 'gem', 'antigravity', 'conversations'); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'a.db'), 'x'); fs.utimesSync(path.join(dir, 'a.db'), 1000, 1000); fs.writeFileSync(path.join(dir, 'a.db-wal'), '');
+  assert.equal(archivosAntigravity(path.join(tmp, 'gem'))[0].mtime, 1e6);
+  const t = 1e12; const min = 60e3;
+  assert.equal(antigravityActiva({ ultimo: t - 600 * min }, t - 1000, t), false);
+  assert.equal(antigravityActiva({ ultimo: t - 20e3 }, t - 1000, t), true);
+  assert.equal(antigravityActiva({ ultimo: t - 8 * min, marcha: true }, t - 8 * min, t), true);
+});
+
+await prueba('proyecto nuevo: crea la carpeta y pone las skills donde las busca cada IA', async () => {
+  const pon = (r, t) => { fs.mkdirSync(path.dirname(path.join(raiz, r)), { recursive: true }); fs.writeFileSync(path.join(raiz, r), t); };
+  pon('.claude/skills/pulir/SKILL.md', '---\nname: pulir\ndescription: "Deja la interfaz fina"\n---\nhola');
+  pon('.claude/skills/pulir/node_modules/x.js', '1');
+  pon('.claude/skills/suelta/leeme.md', 'sin SKILL.md no es una skill');
+  pon('.agents/skills/datos/SKILL.md', '---\nname: datos\ndescription: >-\n  Gráficas legibles\n---\n');
+  pon('.claude/settings.json', '{"enabledPlugins":{}}'); pon('.claude/settings.local.json', '{}'); pon('.claude/agents/revisor.md', 'x');
+  assert.deepEqual(skillsDe(raiz).map((s) => [s.nombre, s.descripcion]), [['datos', 'Gráficas legibles'], ['pulir', 'Deja la interfaz fina']]);
+  fs.mkdirSync(path.join(tmp, 'cfg')); fs.writeFileSync(path.join(tmp, 'cfg', 'config.json'), JSON.stringify({ raices: [raiz] }));
+  const nuc = crearNucleo({ carpeta: path.join(tmp, 'cfg') }); const hay = (r) => fs.existsSync(path.join(raiz, r));
+  assert.deepEqual(await nuc.crearProyecto('uno', { ia: 'claude', skills: ['pulir', '../../fuera'] }), { id: 'uno', skills: 1, fallo: null });
+  assert.ok(hay('uno/.claude/skills/pulir/SKILL.md') && hay('uno/.claude/settings.json') && hay('uno/.claude/agents/revisor.md'));
+  assert.ok(!hay('uno/.claude/skills/datos') && !hay('uno/.claude/skills/pulir/node_modules') && !hay('uno/.claude/settings.local.json'));
+  await nuc.crearProyecto('dos', { ia: 'codex', skills: ['pulir', 'datos'] });
+  assert.ok(hay('dos/.agents/skills/pulir/SKILL.md') && hay('dos/.agents/skills/datos/SKILL.md') && !hay('dos/.claude'));
+  assert.deepEqual(await nuc.crearProyecto('tres'), { id: 'tres', skills: 0, fallo: null });
+  assert.equal(fs.readdirSync(path.join(raiz, 'tres')).length, 0);
+  for (const [n2, o] of [['uno', {}], ['../fuera', {}], ['con', {}], ['cuatro', { ia: '__proto__' }]]) await assert.rejects(nuc.crearProyecto(n2, o));
+  assert.ok(!hay('cuatro'));
+  // Lo que ya hay en el proyecto no se pisa.
+  fs.writeFileSync(path.join(raiz, 'uno/.claude/skills/pulir/SKILL.md'), 'mía');
+  await preparar(raiz, path.join(raiz, 'uno'), 'claude', ['pulir']);
+  assert.equal(fs.readFileSync(path.join(raiz, 'uno/.claude/skills/pulir/SKILL.md'), 'utf8'), 'mía');
+  assert.equal(IAS.claude.enlace('C:\\Mis cosas\\a&b, c'), 'claude://code/new?folder=C%3A%5CMis%20cosas%5Ca%26b%2C%20c');
+  await assert.rejects(nuc.abrir('uno', 'otra'), /No conozco/);
+  await nuc.parar();
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });
