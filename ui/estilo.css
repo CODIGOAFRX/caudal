@@ -80,6 +80,7 @@ main h2 small { font-size: inherit; font-weight: 350; color: var(--tinta-3); mar
 .bloques i { display: block; height: 100%; width: 100%; background: var(--c); transform-origin: left; transform: scaleX(calc(var(--v) - 0.005)); transition: transform 500ms var(--salida); }
 .problema { color: var(--tinta-2); font-size: 13px; max-width: 48ch; }
 .problema.fallo { color: var(--ambar); margin-top: 8px; }
+.problema button { min-height: 24px; color: var(--azul); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; white-space: nowrap; }
 
 /* Agente trabajando: cada carril es un tipo de acción y cada celda, acciones reales. */
 .agentes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }

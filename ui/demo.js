@@ -65,7 +65,7 @@
     return { id, nombre, grupo, restante, reinicio, duracion: dur, ritmo: reinicio ? { llega: agota >= reinicio, agota } : null };
   };
   const servicios = [
-    { id: 'claude', nombre: 'Claude', plan: 'Pro', leido: inicio, error: null, ausente: false, ventanas: [ventana('5h', '5 horas', modo.has('peor') ? 0.02 : 0.38, 2.2 * H, 5 * H), ventana('sem', 'Semana', 0.71, 3.4 * D, 7 * D)] },
+    { id: 'claude', nombre: 'Claude', plan: 'Pro', leido: inicio, error: modo.has('peor') ? 'Ha caducado la sesión de la consola de Claude, que es distinta de la de la aplicación' : null, sesion: modo.has('peor'), ausente: false, ventanas: [ventana('5h', '5 horas', modo.has('peor') ? 0.02 : 0.38, 2.2 * H, 5 * H), ventana('sem', 'Semana', 0.71, 3.4 * D, 7 * D)] },
     { id: 'codex', nombre: 'Codex', plan: 'Plus', leido: inicio, error: modo.has('peor') ? 'Codex no ha respondido a tiempo' : null, ausente: false, ventanas: [ventana('5h', '5 horas', 0.64, 1.6 * H, 5 * H), ventana('sem', 'Semana', 0.52, 2.1 * D, 7 * D)] },
     modo.has('peor') || modo.has('vacio') ? { id: 'antigravity', nombre: 'Antigravity', plan: null, leido: null, error: 'Antigravity CLI no está instalado en este equipo', ausente: true, ventanas: [] }
       : { id: 'antigravity', nombre: 'Antigravity', plan: null, leido: inicio, error: null, ausente: false, ventanas: [ventana('g5', '5 horas', 0.83, 3.1 * H, 5 * H, 'Gemini'), ventana('gs', 'Semana', 0.9, 4.2 * D, 7 * D, 'Gemini'), ventana('t5', '5 horas', 1, 0, 5 * H, 'Claude y GPT'), ventana('ts', 'Semana', 1, 0, 7 * D, 'Claude y GPT')] },
@@ -105,7 +105,7 @@
   window.caudalDemo = {
     alCambiar(fn) { avisar = fn; },
     async estado() {
-      return copia({ ahora: Date.now(), version: '1.1.0', raices: ['~/proyectos'], progreso: null, lanzables: { claude: ['app', 'consola'], codex: ['app', 'consola'], antigravity: modo.has('vacio') || modo.has('peor') ? [] : ['consola'] }, servicios, agentes: vivos, anterior: null, proyectos: proyectos(), dias: enDias(usos), cuenta: {} });
+      return copia({ ahora: Date.now(), version: '1.2.0', raices: ['~/proyectos'], progreso: null, lanzables: { claude: ['app', 'consola'], codex: ['app', 'consola'], antigravity: modo.has('vacio') || modo.has('peor') ? [] : ['consola'] }, servicios, agentes: vivos, anterior: null, proyectos: proyectos(), dias: enDias(usos), cuenta: {} });
     },
     async proyecto(id) {
       const l = usos.filter((u) => u.p === id); const ss = sesiones.filter((s) => s.proyectos[0] === id); const m = new Map();
@@ -123,6 +123,7 @@
         ...(modo.has('peor') ? Array.from({ length: 60 }, (_, i) => [`una-skill-con-un-nombre-larguisimo-que-no-cabe-${i}`, '']) : [])].map(([nombre, descripcion]) => ({ nombre, descripcion }));
     },
     async crearProyecto(n, { skills = [] } = {}) { if (fichas.has(n)) throw new Error(`Ya existe un proyecto llamado ${n}`); fichas.set(n, { estado: 'activo', fijado: false, notas: '' }); return { id: n, skills: skills.length, fallo: null }; },
+    async entrar() { throw new Error('En la aplicación se abriría el inicio de sesión. Esto es sólo la demo'); },
     async abrir(id, con) { throw new Error(con === 'carpeta' ? 'En la aplicación se abre la carpeta. Aquí no hay ninguna' : `En la aplicación se abriría ${{ claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity' }[con]} en esa carpeta. Esto es sólo la demo`); },
   };
 })();

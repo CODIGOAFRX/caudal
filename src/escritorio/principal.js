@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const UI = path.resolve(AQUI, '../../ui');
-const METODOS = new Set(['estado', 'proyecto', 'sesiones', 'csv', 'refrescar', 'guardarProyecto', 'skills', 'crearProyecto', 'abrir']);
+const METODOS = new Set(['estado', 'proyecto', 'sesiones', 'csv', 'refrescar', 'guardarProyecto', 'skills', 'crearProyecto', 'abrir', 'entrar']);
 
 const ENLACES = /^(claude:\/\/code\/new\?folder=|codex:\/\/new\?path=)[^\s"&]+$/;
 

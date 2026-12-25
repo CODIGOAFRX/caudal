@@ -7,16 +7,18 @@ import { abrirAlmacen } from './almacen.js';
 import { crearAtribucion, raicesPorDefecto } from './proyectos.js';
 import { crearConsultas, GENERAL } from './consultas.js';
 import { LECTORES } from './limites.js';
-import { IAS, abrirCarpeta, abrirIA, detectar, preparar, skillsDe } from './taller.js';
+import { IAS, abrirCarpeta, abrirIA, abrirSesionClaude, detectar, preparar, skillsDe } from './taller.js';
 import { archivosClaude, leerClaude, abiertasClaude } from './fuentes/claude.js';
 import { archivosCodex, leerCodex, titulosCodex } from './fuentes/codex.js';
 import { archivosAntigravity, leerAntigravity, titulosAntigravity } from './fuentes/antigravity.js';
+import { archivosCaseflow, leerCaseflow } from './fuentes/caseflow.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 const FUENTES = [
   { id: 'claude', listar: archivosClaude, leer: leerClaude },
   { id: 'codex', listar: archivosCodex, leer: leerCodex },
   { id: 'antigravity', listar: archivosAntigravity, leer: leerAntigravity },
+  { id: 'caseflow', listar: archivosCaseflow, leer: leerCaseflow },
 ];
 const CADA = { claude: 5 * 60e3, codex: 3 * 60e3, antigravity: 3 * 60e3 };
 // La fecha del archivo no basta: abrirlo para leer ya la cambia. Manda la hora del último paso.
@@ -107,6 +109,7 @@ export function crearNucleo({ carpeta = path.join(os.homedir(), '.caudal'), abri
 
   async function preguntar(id) {
     const guardar = almacen.db.prepare('INSERT OR REPLACE INTO limites VALUES (?,?,?)');
+    let bien = true;
     try {
       const d = await LECTORES[id]({ carpeta, version: VERSION });
       if (d.cuenta) {
@@ -118,9 +121,18 @@ export function crearNucleo({ carpeta = path.join(os.homedir(), '.caudal'), abri
     } catch (e) {
       // Se conserva la última lectura buena y se cuenta qué ha pasado.
       const f = almacen.db.prepare('SELECT * FROM limites WHERE servicio = ?').get(id);
-      guardar.run(id, JSON.stringify({ ...(f ? JSON.parse(f.datos) : {}), error: e.message, ausente: !!e.ausente }), f?.leido ?? 0);
+      guardar.run(id, JSON.stringify({ ...(f ? JSON.parse(f.datos) : {}), error: e.message, ausente: !!e.ausente, sesion: !!e.sesion }), f?.leido ?? 0);
+      bien = false;
     }
     if (!parado) avisar();
+    return bien;
+  }
+
+  // Tras abrir el inicio de sesión se pregunta a menudo, hasta cinco minutos, para que los límites vuelvan solos.
+  let esperaSesion;
+  function esperarSesion(hasta) {
+    clearTimeout(esperaSesion);
+    esperaSesion = setTimeout(async () => { if (!await preguntar('claude') && !parado && Date.now() < hasta) esperarSesion(hasta); }, 10e3);
   }
 
   const estado = () => consultas.estado(vivos, { version: VERSION, raices: config.raices.map((r) => r.replace(os.homedir(), '~').replace(/\\/g, '/')), progreso, lanzables });
@@ -170,6 +182,12 @@ export function crearNucleo({ carpeta = path.join(os.homedir(), '.caudal'), abri
       await abrirIA(ruta, con, sitio, abrirEnlace);
       return sitio;
     },
+    async entrar(id) {
+      if (id !== 'claude') throw new Error('Esa sesión se inicia en su propia aplicación');
+      await abrirSesionClaude();
+      esperarSesion(Date.now() + 5 * 60e3);
+      return true;
+    },
     ponerRaices(raices) {
       config.raices = raices.filter((r) => fs.existsSync(r));
       fs.writeFileSync(rutaConfig, JSON.stringify(config, null, 2));
@@ -187,7 +205,7 @@ export function crearNucleo({ carpeta = path.join(os.homedir(), '.caudal'), abri
       relojes.push(setInterval(() => atribucion.refrescar(), 30e3));
     },
     repasar, preguntar,
-    parar() { parado = true; relojes.forEach(clearTimeout); relojes = []; const c = () => { try { almacen.cerrar(); } catch { /* ya cerrada */ } }; return turno ? turno.then(c, c) : c(); },
+    parar() { parado = true; clearTimeout(esperaSesion); relojes.forEach(clearTimeout); relojes = []; const c = () => { try { almacen.cerrar(); } catch { /* ya cerrada */ } }; return turno ? turno.then(c, c) : c(); },
     alCambiar(fn) { avisos.on('cambio', fn); return () => avisos.off('cambio', fn); },
     fallos: () => [...vistos].filter(([, v]) => v.fallo).map(([r, v]) => `${path.basename(r)}: ${v.fallo}`),
   };

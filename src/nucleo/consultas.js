@@ -45,7 +45,7 @@ export function crearConsultas(almacen, atribucion) {
       // Una ventana ya reiniciada no puede seguir enseñando el dato viejo.
       const ventanas = (d.ventanas ?? []).map((v) => (v.reinicio && v.reinicio <= ahora
         ? { ...v, restante: 1, reinicio: null, supuesto: true } : { ...v, ritmo: ritmo(v, ahora) }));
-      return { ...s, plan: d.plan ?? null, ventanas, error: d.error ?? null, ausente: !!d.ausente, leido: f?.leido ?? null };
+      return { ...s, plan: d.plan ?? null, ventanas, error: d.error ?? null, ausente: !!d.ausente, sesion: !!d.sesion, leido: f?.leido ?? null };
     });
   }
 

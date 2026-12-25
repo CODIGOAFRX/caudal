@@ -3,13 +3,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { DatabaseSync } from 'node:sqlite';
 import { abrirAlmacen } from '../src/nucleo/almacen.js';
 import { crearAtribucion } from '../src/nucleo/proyectos.js';
 import { crearConsultas, GENERAL } from '../src/nucleo/consultas.js';
 import { leerClaude, tipoClaude } from '../src/nucleo/fuentes/claude.js';
 import { leerCodex } from '../src/nucleo/fuentes/codex.js';
 import { archivosAntigravity, campos } from '../src/nucleo/fuentes/antigravity.js';
-import { fechaClaude, interpretarAgy, interpretarClaude, interpretarCodex, ritmo } from '../src/nucleo/limites.js';
+import { archivosCaseflow, leerCaseflow } from '../src/nucleo/fuentes/caseflow.js';
+import { fechaClaude, interpretarAgy, interpretarClaude, interpretarCodex, ritmo, sesionCerrada } from '../src/nucleo/limites.js';
 import { IAS, preparar, skillsDe } from '../src/nucleo/taller.js';
 import { antigravityActiva, crearNucleo } from '../src/nucleo/nucleo.js';
 
@@ -88,6 +90,7 @@ await prueba('límites: interpreta los tres formatos', () => {
   assert.equal(interpretarCodex({ rateLimits: { planType: 'plus', limitId: 'codex', primary: { usedPercent: 25, windowDurationMins: 300, resetsAt: 1 } } }).ventanas[0].restante, 0.75);
   assert.equal(interpretarAgy({ command: { data: { groups: [{ name: 'Gemini Models', buckets: [{ id: 'x', window: '5h', remaining_fraction: 0.5 }] }] } } })[0].grupo, 'Gemini');
   assert.deepEqual(interpretarClaude('otra cosa'), []);
+  assert.deepEqual(['{"loggedIn": false}', '{"loggedIn": true}', ''].map(sesionCerrada), [true, false, false]);
 });
 
 await prueba('ritmo: distingue si la cuota llega al reinicio', () => {
@@ -111,6 +114,32 @@ await prueba('Antigravity: leer una conversación antigua no la hace parecer act
   assert.equal(antigravityActiva({ ultimo: t - 600 * min }, t - 1000, t), false);
   assert.equal(antigravityActiva({ ultimo: t - 20e3 }, t - 1000, t), true);
   assert.equal(antigravityActiva({ ultimo: t - 8 * min, marcha: true }, t - 8 * min, t), true);
+});
+
+await prueba('CaseFlow: cuenta a Mateo y a Vera, no repite a Nico y reparte un caso que cambia de manos', async () => {
+  const c = nuevo();
+  const dir = path.join(tmp, 'caseflow'); fs.mkdirSync(dir);
+  assert.deepEqual(archivosCaseflow(dir), []);
+  const db = new DatabaseSync(path.join(dir, 'caseflow.db'));
+  db.exec(`CREATE TABLE jornadas (id INTEGER PRIMARY KEY, inicio TEXT);
+    CREATE TABLE casos (id INTEGER PRIMARY KEY, jornada INTEGER, agente TEXT, tokens INTEGER, entrado TEXT, empezado TEXT, terminado TEXT);
+    INSERT INTO jornadas VALUES (1, '2026-12-03T10:00:00.000Z');
+    INSERT INTO casos VALUES (1, 1, 'chatgpt', 100, '2026-12-03T10:00:00.000Z', NULL, '2026-12-03T10:00:10.000Z'),
+      (2, 1, 'claude', 200, '2026-12-03T10:00:00.000Z', NULL, '2026-12-03T10:00:11.000Z'),
+      (3, 1, 'google', 1000, '2026-12-03T10:00:00.000Z', NULL, NULL), (4, 1, NULL, 0, '2026-12-03T10:00:00.000Z', NULL, NULL)`);
+  const leer = async () => { const [a] = archivosCaseflow(dir); await leerCaseflow(a, c.almacen.archivo(a.ruta), c); };
+  const cuenta = () => Object.fromEntries(c.consultas.sesiones({ proyecto: 'CaseFlow' }).map((s) => [s.servicio, s.tokens[0]]));
+  await leer(); await leer();
+  assert.deepEqual(cuenta(), { codex: 100, claude: 200 });
+  db.exec("UPDATE casos SET agente = 'claude' WHERE id = 3"); // Nico lo suelta y lo coge Vera
+  await leer();
+  assert.deepEqual(cuenta(), { codex: 100, claude: 200 });
+  db.exec('UPDATE casos SET tokens = 1030 WHERE id = 3');
+  await leer();
+  assert.deepEqual(cuenta(), { codex: 100, claude: 230 });
+  db.exec('DELETE FROM casos'); db.close(); // «Reiniciar» en CaseFlow no borra lo ya contado
+  await leer();
+  assert.deepEqual(cuenta(), { codex: 100, claude: 230 });
 });
 
 await prueba('proyecto nuevo: crea la carpeta y pone las skills donde las busca cada IA', async () => {

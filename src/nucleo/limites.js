@@ -31,7 +31,7 @@ export function ejecutar(programa, args, plazo = 30000, opciones = {}) {
     p.stdout.on('data', (d) => { sal += d; });
     p.stderr.on('data', (d) => { err += d; });
     p.on('error', (e) => { clearTimeout(reloj); mal(e); });
-    p.on('close', (c) => { clearTimeout(reloj); if (c) mal(new Error(err.trim().split('\n')[0] || `Ha terminado con el código ${c}`)); else ok(sal); });
+    p.on('close', (c) => { clearTimeout(reloj); if (c) mal(Object.assign(new Error(err.trim().split('\n')[0] || `Ha terminado con el código ${c}`), { salida: sal })); else ok(sal); });
   });
 }
 
@@ -83,12 +83,20 @@ export function interpretarClaude(texto, ahora) {
   return ventanas;
 }
 
+// La consola de Claude tiene su propia sesión, aparte de la de la aplicación, y caduca a plazo fijo aunque se use.
+// Con la sesión cerrada, «auth status» lo cuenta en su JSON y termina con código 1.
+export const sesionCerrada = (texto) => { try { return JSON.parse(texto).loggedIn === false; } catch { return false; } };
+
 async function leerClaude({ carpeta }) {
   const programa = buscarClaude();
   if (!programa) throw falta('Claude Code');
   const r = JSON.parse(await ejecutar(programa, ['-p', '/usage', '--output-format', 'json', '--no-session-persistence', '--strict-mcp-config'], 40000, { cwd: carpeta }));
   const ventanas = interpretarClaude(r.result ?? '');
-  if (!ventanas.length) throw new Error('Claude Code no ha devuelto los límites. Abre claude y comprueba que tienes la sesión iniciada');
+  if (!ventanas.length) {
+    const cerrada = sesionCerrada(await ejecutar(programa, ['auth', 'status'], 15000, { cwd: carpeta }).catch((e) => e.salida ?? ''));
+    if (cerrada) throw Object.assign(new Error('Ha caducado la sesión de la consola de Claude, que es distinta de la de la aplicación'), { sesion: true });
+    throw new Error('La consola de Claude ha respondido, pero sin los límites');
+  }
   return { plan: planClaude(), ventanas };
 }
 // Sólo el nombre del plan; el resto del archivo ni se mira ni se guarda.

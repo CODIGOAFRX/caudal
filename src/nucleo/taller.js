@@ -69,6 +69,14 @@ const soltar = (programa, args, opciones = {}) => new Promise((ok, mal) => {
   p.once('spawn', () => { p.unref(); ok(true); });
 });
 
+// Abre en una consola el inicio de sesión del propio Claude, que sigue en el navegador. Caudal no ve ninguna clave.
+export async function abrirSesionClaude() {
+  const programa = buscarClaude();
+  if (!programa) throw new Error('Claude Code no está instalado en este equipo');
+  const orden = ['auth', 'login'];
+  return soltar('wt.exe', [programa, ...orden]).catch(() => soltar(programa, orden));
+}
+
 export const abrirCarpeta = (ruta) => soltar('explorer.exe', [ruta]);
 
 // Sin Electron (vista de desarrollo). explorer.exe no vale: según el equipo, ignora el enlace y abre Documentos.

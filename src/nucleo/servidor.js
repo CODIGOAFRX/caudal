@@ -8,7 +8,7 @@ import { crearNucleo } from './nucleo.js';
 const PUERTO = Number(process.env.PORT ?? 4620);
 const UI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../ui');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const METODOS = new Set(['estado', 'proyecto', 'sesiones', 'csv', 'refrescar', 'guardarProyecto', 'skills', 'crearProyecto', 'abrir']);
+const METODOS = new Set(['estado', 'proyecto', 'sesiones', 'csv', 'refrescar', 'guardarProyecto', 'skills', 'crearProyecto', 'abrir', 'entrar']);
 const nucleo = crearNucleo(process.env.CAUDAL_CARPETA ? { carpeta: process.env.CAUDAL_CARPETA } : {});
 nucleo.arrancar();
 

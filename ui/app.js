@@ -94,7 +94,7 @@ function limites() {
     const de = (g) => s.ventanas.filter((w) => w.grupo === g).map((w) => ventana(w, s.id)).join('');
     const cuerpo = grupos.length < 2 ? de(grupos[0]) : `<div class="grupos">${grupos.map((g) => `<div><h4>${esc(g ?? 'General')}</h4>${de(g)}</div>`).join('')}</div>`;
     const estado = s.ausente ? `<p class="problema">${esc(s.error)}. Si lo instalas, aparecerá aquí.</p>`
-      : s.error ? `<p class="problema fallo">${esc(s.error)}. ${s.leido ? `Lo de arriba es de ${hace(s.leido)}.` : ''}</p>`
+      : s.error ? `<p class="problema fallo">${esc(s.error)}. ${s.leido ? `Lo de arriba es de ${hace(s.leido)}.` : ''}${s.sesion ? ` <button type="button" data-foco="sesion-${s.id}" data-sesion="${s.id}">Iniciar sesión</button>` : ''}</p>`
         : !s.ventanas.length ? '<p class="problema">Preguntando…</p>' : '';
     return `<div class="limite"><h3>${srv(s.id)}${s.plan ? ` <em>${esc(s.plan)}</em>` : ''}</h3>${s.ausente ? '' : cuerpo}${estado}</div>`;
   }).join(''));
@@ -505,6 +505,7 @@ document.addEventListener('click', async (ev) => {
   if (d.vista) { limpiar(); ir(d.vista); } else if (d.ir) { limpiar(); ir('ficha', d.ir); }
   else if (d.medida) { S.medida = Number(d.medida); localStorage.setItem('medida', d.medida); render(); } else if (d.estado) { S.estado = d.estado; proyectos(); } else if (d.dias) { S.dias = Number(d.dias); registro(); cargarSesiones(); } else if ('servicio' in d) { S.servicio = d.servicio; registro(); cargarSesiones(); } else if (d.escribe) escribir(d.escribe);
   else if (d.con === 'carpeta') intentar(() => fuente.abrir(S.ficha, 'carpeta')); else if (d.con) abrirChat(d.de ?? S.ficha, d.con);
+  else if (d.sesion) intentar(() => fuente.entrar(d.sesion), 'Termina de iniciar sesión en el navegador. Los límites volverán solos');
   else if (d.hacer === 'nuevo') abrirNuevo(); else if (d.hacer === 'cancelar') { cerrarNuevo(); $('.mas').focus(); } else if (d.hacer === 'raiz') intentar(() => fuente.elegirCarpeta());
   else if (d.hacer === 'todas' || d.hacer === 'ninguna') { for (const c of $$('[name=skill]')) c.checked = d.hacer === 'todas'; repasarNuevo(); } else if (d.hacer === 'refrescar') refrescar();
   else if (d.hacer === 'exportar') exportar();
