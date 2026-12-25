@@ -59,6 +59,7 @@ export function crearAtribucion(raices) {
     deCarpeta(cwd) {
       if (!cwd) return null;
       const c = normalizar(cwd);
+      if (/\/caseflow-google$/i.test(c)) return conocido('caseflow') ?? 'CaseFlow'; // Nico trabaja en una carpeta temporal vacía
       for (const r of lista) {
         if (c.toLowerCase() === r.toLowerCase()) return '';
         if (c.toLowerCase().startsWith(`${r.toLowerCase()}/`)) {

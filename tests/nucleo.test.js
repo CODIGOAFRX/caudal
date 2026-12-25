@@ -10,7 +10,7 @@ import { crearConsultas, GENERAL } from '../src/nucleo/consultas.js';
 import { leerClaude, tipoClaude } from '../src/nucleo/fuentes/claude.js';
 import { leerCodex } from '../src/nucleo/fuentes/codex.js';
 import { archivosAntigravity, campos } from '../src/nucleo/fuentes/antigravity.js';
-import { archivosCaseflow, leerCaseflow } from '../src/nucleo/fuentes/caseflow.js';
+import { archivosCaseflow, caseflowActivos, leerCaseflow } from '../src/nucleo/fuentes/caseflow.js';
 import { fechaClaude, interpretarAgy, interpretarClaude, interpretarCodex, ritmo, sesionCerrada } from '../src/nucleo/limites.js';
 import { IAS, preparar, skillsDe } from '../src/nucleo/taller.js';
 import { antigravityActiva, crearNucleo } from '../src/nucleo/nucleo.js';
@@ -121,10 +121,12 @@ await prueba('CaseFlow: cuenta a Mateo y a Vera, no repite a Nico y reparte un c
   const dir = path.join(tmp, 'caseflow'); fs.mkdirSync(dir);
   assert.deepEqual(archivosCaseflow(dir), []);
   const db = new DatabaseSync(path.join(dir, 'caseflow.db'));
-  db.exec(`CREATE TABLE jornadas (id INTEGER PRIMARY KEY, inicio TEXT);
-    CREATE TABLE casos (id INTEGER PRIMARY KEY, jornada INTEGER, agente TEXT, tokens INTEGER, entrado TEXT, empezado TEXT, terminado TEXT);
-    INSERT INTO jornadas VALUES (1, '2026-12-03T10:00:00.000Z');
-    INSERT INTO casos VALUES (1, 1, 'chatgpt', 100, '2026-12-03T10:00:00.000Z', NULL, '2026-12-03T10:00:10.000Z'),
+  db.exec(`CREATE TABLE jornadas (id INTEGER PRIMARY KEY, inicio TEXT, estado TEXT);
+    CREATE TABLE agentes (id TEXT, modelo TEXT);
+    CREATE TABLE eventos (id INTEGER PRIMARY KEY, jornada INTEGER, agente TEXT, tipo TEXT, momento TEXT, datos TEXT);
+    CREATE TABLE casos (id INTEGER PRIMARY KEY, jornada INTEGER, agente TEXT, tokens INTEGER, entrado TEXT, empezado TEXT, terminado TEXT, estado TEXT, asunto TEXT DEFAULT 'Sin novedades');
+    INSERT INTO jornadas VALUES (1, '2026-12-03T10:00:00.000Z', 'terminada');
+    INSERT INTO casos (id, jornada, agente, tokens, entrado, empezado, terminado) VALUES (1, 1, 'chatgpt', 100, '2026-12-03T10:00:00.000Z', NULL, '2026-12-03T10:00:10.000Z'),
       (2, 1, 'claude', 200, '2026-12-03T10:00:00.000Z', NULL, '2026-12-03T10:00:11.000Z'),
       (3, 1, 'google', 1000, '2026-12-03T10:00:00.000Z', NULL, NULL), (4, 1, NULL, 0, '2026-12-03T10:00:00.000Z', NULL, NULL)`);
   const leer = async () => { const [a] = archivosCaseflow(dir); await leerCaseflow(a, c.almacen.archivo(a.ruta), c); };
@@ -140,6 +142,37 @@ await prueba('CaseFlow: cuenta a Mateo y a Vera, no repite a Nico y reparte un c
   db.exec('DELETE FROM casos'); db.close(); // «Reiniciar» en CaseFlow no borra lo ya contado
   await leer();
   assert.deepEqual(cuenta(), { codex: 100, claude: 230 });
+});
+
+await prueba('CaseFlow: Mateo y Vera salen trabajando en directo, con su modelo, y dejan de salir al acabar', async () => {
+  const c = nuevo();
+  const dir = path.join(tmp, 'caseflow-vivo'); fs.mkdirSync(dir);
+  const db = new DatabaseSync(path.join(dir, 'caseflow.db'));
+  const t = Date.parse('2026-12-03T10:00:05.000Z');
+  db.exec(`CREATE TABLE jornadas (id INTEGER PRIMARY KEY, inicio TEXT, estado TEXT);
+    CREATE TABLE agentes (id TEXT, modelo TEXT);
+    CREATE TABLE eventos (id INTEGER PRIMARY KEY, jornada INTEGER, agente TEXT, tipo TEXT, momento TEXT, datos TEXT);
+    CREATE TABLE casos (id INTEGER PRIMARY KEY, jornada INTEGER, agente TEXT, tokens INTEGER, entrado TEXT, empezado TEXT, terminado TEXT, estado TEXT, asunto TEXT);
+    INSERT INTO jornadas VALUES (1, '2026-12-03T10:00:00.000Z', 'en_marcha');
+    INSERT INTO agentes VALUES ('chatgpt', NULL), ('claude', 'sonnet'), ('google', NULL);
+    INSERT INTO casos VALUES (1, 1, 'chatgpt', 0, '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:00.010Z', NULL, 'en_curso', 'Me cobraron dos veces'),
+      (2, 1, 'claude', 300, '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:00.010Z', NULL, 'en_curso', 'Otra talla'),
+      (3, 1, 'google', 0, '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:00.010Z', NULL, 'en_curso', 'Lo de Nico');
+    INSERT INTO eventos VALUES (1, 1, 'chatgpt', 'agente.pensando', '2026-12-03T10:00:01.000Z', '{}'),
+      (2, 1, 'chatgpt', 'herramienta.llamada', '2026-12-03T10:00:04.000Z', '{"herramienta":"consultar_pedido"}'),
+      (3, 1, 'claude', 'agente.pensando', '2026-12-03T10:00:03.000Z', '{}'), (4, 1, 'google', 'agente.pensando', '2026-12-03T10:00:03.000Z', '{}')`);
+  const leer = async (ahora) => { const [a] = archivosCaseflow(dir); return leerCaseflow(a, c.almacen.archivo(a.ruta), c, ahora); };
+  let e = await leer(t);
+  const enPantalla = (ahora) => c.consultas.estado(caseflowActivos(e, ahora)).agentes.map((a) => [a.servicio, a.titulo, a.tipo, a.modelo, a.tokens[0], a.proyecto]);
+  assert.deepEqual(enPantalla(t), [['codex', 'Mateo en CaseFlow: Me cobraron dos veces', 'lee', 'GPT-6.2 Sol', 0, 'CaseFlow'], ['claude', 'Vera en CaseFlow: Otra talla', 'piensa', 'Claude Sonnet', 300, 'CaseFlow']]);
+  db.exec('UPDATE casos SET tokens = 90 WHERE id = 1');
+  e = await leer(t + 1000);
+  assert.equal(enPantalla(t)[0][4], 90);
+  assert.equal(caseflowActivos(e, t + 5 * 60e3).length, 0, 'si CaseFlow se cierra a medias no se quedan trabajando');
+  db.exec("UPDATE jornadas SET estado = 'terminada'; UPDATE casos SET estado = 'resuelto'"); db.close();
+  e = await leer(t + 2000);
+  assert.deepEqual(enPantalla(t), []);
+  assert.equal(crearAtribucion([raiz]).deCarpeta('C:\\Users\\X\\AppData\\Local\\Temp\\caseflow-google'), 'CaseFlow');
 });
 
 await prueba('proyecto nuevo: crea la carpeta y pone las skills donde las busca cada IA', async () => {

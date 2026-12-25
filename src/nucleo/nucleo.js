@@ -11,9 +11,9 @@ import { IAS, abrirCarpeta, abrirIA, abrirSesionClaude, detectar, preparar, skil
 import { archivosClaude, leerClaude, abiertasClaude } from './fuentes/claude.js';
 import { archivosCodex, leerCodex, titulosCodex } from './fuentes/codex.js';
 import { archivosAntigravity, leerAntigravity, titulosAntigravity } from './fuentes/antigravity.js';
-import { archivosCaseflow, leerCaseflow } from './fuentes/caseflow.js';
+import { archivosCaseflow, caseflowActivos, leerCaseflow } from './fuentes/caseflow.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 const FUENTES = [
   { id: 'claude', listar: archivosClaude, leer: leerClaude },
   { id: 'codex', listar: archivosCodex, leer: leerCodex },
@@ -91,9 +91,10 @@ export function crearNucleo({ carpeta = path.join(os.homedir(), '.caudal'), abri
       const p = porSesion.get(s);
       if (!p || v.mtime > p.mtime) porSesion.set(s, v);
     }
-    const lista = [];
+    const lista = [...vistos.values()].filter((v) => v.servicio === 'caseflow').flatMap((v) => caseflowActivos(v.estado, ahora));
     for (const { cwd, ...a } of abiertasClaude()) {
       if (cwd && path.resolve(cwd) === path.resolve(carpeta)) continue; // la consulta de límites del propio Caudal
+      if (cwd && path.basename(cwd) === 'caseflow-claude') continue; // es Vera: sale con sus datos por CaseFlow
       const v = porSesion.get(a.sesion);
       const reciente = Math.max(v?.mtime ?? 0, a.cambio ?? 0);
       if (a.estado === 'waiting' && ahora - reciente < 12 * 3600e3) lista.push({ ...a, estado: 'espera', tipo: null, cambio: undefined });
