@@ -19,7 +19,7 @@ Aplicación de escritorio para Windows que reúne lo que queda en las suscripcio
 
 La consola de Claude tiene su propia sesión, distinta de la de la aplicación de escritorio, y caduca a plazo fijo. Cuando pasa, Caudal lo dice y ofrece «Iniciar sesión», que abre `claude auth login`.
 
-De CaseFlow se leen sólo los casos de Mateo (ChatGPT) y Vera (Claude), que no dejan registro en sus programas. Los de Nico ya aparecen en Antigravity. Los tres salen en «Ahora» mientras trabajan.
+De CaseFlow se leen sólo los casos de Sol (ChatGPT) y Sonnet (Claude), que no dejan registro en sus programas. Los tokens de Helium salen de Antigravity, que abre una conversación por caso: Caudal junta las de cada jornada en una. Los tres salen en «Ahora» mientras trabajan, con una tarjeta cada uno.
 
 Caudal no lee ni guarda claves. Del archivo de credenciales de Claude sólo coge el nombre del plan. El histórico propio está en `~/.caudal/caudal.db`; si se borra, se reconstruye con lo que los clientes conserven.
 
@@ -39,7 +39,7 @@ Claude y Codex se abren en su aplicación con `claude://code/new` y `codex://new
 
 - Sólo Windows. Probado en Windows 11.
 - El uso en las webs de los servicios cuenta en los límites, pero no aparece por proyecto.
-- CaseFlow guarda un total por caso, sin desglose: esos tokens cuentan enteros como entrada nueva, también en «sin caché». El modelo sólo se sabe de los casos que Caudal ve en marcha. Los tokens de Vera suben al acabar cada caso; los de Mateo, con cada respuesta.
+- CaseFlow guarda un total por caso, sin desglose: esos tokens cuentan enteros como entrada nueva, también en «sin caché». El modelo sólo se sabe de los casos que Caudal ve en marcha. Los tokens de Sonnet suben al acabar cada caso; los de Sol, con cada respuesta.
 - El formato de Antigravity no está documentado y `/usage` de Claude es texto: un cambio de versión puede obligar a ajustar `src/nucleo/fuentes/antigravity.js` o `src/nucleo/limites.js`.
 
 ## Licencia

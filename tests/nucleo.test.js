@@ -9,8 +9,8 @@ import { crearAtribucion } from '../src/nucleo/proyectos.js';
 import { crearConsultas, GENERAL } from '../src/nucleo/consultas.js';
 import { leerClaude, tipoClaude } from '../src/nucleo/fuentes/claude.js';
 import { leerCodex } from '../src/nucleo/fuentes/codex.js';
-import { archivosAntigravity, campos } from '../src/nucleo/fuentes/antigravity.js';
-import { archivosCaseflow, caseflowActivos, leerCaseflow } from '../src/nucleo/fuentes/caseflow.js';
+import { archivosAntigravity, campos, leerAntigravity } from '../src/nucleo/fuentes/antigravity.js';
+import { archivosCaseflow, caseflowActivos, leerCaseflow, sesionHelium } from '../src/nucleo/fuentes/caseflow.js';
 import { fechaClaude, interpretarAgy, interpretarClaude, interpretarCodex, ritmo, sesionCerrada } from '../src/nucleo/limites.js';
 import { IAS, preparar, skillsDe } from '../src/nucleo/taller.js';
 import { antigravityActiva, crearNucleo } from '../src/nucleo/nucleo.js';
@@ -116,7 +116,7 @@ await prueba('Antigravity: leer una conversación antigua no la hace parecer act
   assert.equal(antigravityActiva({ ultimo: t - 8 * min, marcha: true }, t - 8 * min, t), true);
 });
 
-await prueba('CaseFlow: cuenta a Mateo y a Vera, no repite a Nico y reparte un caso que cambia de manos', async () => {
+await prueba('CaseFlow: cuenta a Sol y a Sonnet, no repite a Helium y reparte un caso que cambia de manos', async () => {
   const c = nuevo();
   const dir = path.join(tmp, 'caseflow'); fs.mkdirSync(dir);
   assert.deepEqual(archivosCaseflow(dir), []);
@@ -133,7 +133,7 @@ await prueba('CaseFlow: cuenta a Mateo y a Vera, no repite a Nico y reparte un c
   const cuenta = () => Object.fromEntries(c.consultas.sesiones({ proyecto: 'CaseFlow' }).map((s) => [s.servicio, s.tokens[0]]));
   await leer(); await leer();
   assert.deepEqual(cuenta(), { codex: 100, claude: 200 });
-  db.exec("UPDATE casos SET agente = 'claude' WHERE id = 3"); // Nico lo suelta y lo coge Vera
+  db.exec("UPDATE casos SET agente = 'claude' WHERE id = 3"); // Helium lo suelta y lo coge Sonnet
   await leer();
   assert.deepEqual(cuenta(), { codex: 100, claude: 200 });
   db.exec('UPDATE casos SET tokens = 1030 WHERE id = 3');
@@ -144,7 +144,7 @@ await prueba('CaseFlow: cuenta a Mateo y a Vera, no repite a Nico y reparte un c
   assert.deepEqual(cuenta(), { codex: 100, claude: 230 });
 });
 
-await prueba('CaseFlow: Mateo y Vera salen trabajando en directo, con su modelo, y dejan de salir al acabar', async () => {
+await prueba('CaseFlow: los tres salen trabajando en directo, con su modelo, y dejan de salir al acabar', async () => {
   const c = nuevo();
   const dir = path.join(tmp, 'caseflow-vivo'); fs.mkdirSync(dir);
   const db = new DatabaseSync(path.join(dir, 'caseflow.db'));
@@ -157,14 +157,15 @@ await prueba('CaseFlow: Mateo y Vera salen trabajando en directo, con su modelo,
     INSERT INTO agentes VALUES ('chatgpt', NULL), ('claude', 'sonnet'), ('google', NULL);
     INSERT INTO casos VALUES (1, 1, 'chatgpt', 0, '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:00.010Z', NULL, 'en_curso', 'Me cobraron dos veces'),
       (2, 1, 'claude', 300, '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:00.010Z', NULL, 'en_curso', 'Otra talla'),
-      (3, 1, 'google', 0, '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:00.010Z', NULL, 'en_curso', 'Lo de Nico');
+      (3, 1, 'google', 0, '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:00.010Z', NULL, 'en_curso', 'Lo de Helium');
     INSERT INTO eventos VALUES (1, 1, 'chatgpt', 'agente.pensando', '2026-12-03T10:00:01.000Z', '{}'),
       (2, 1, 'chatgpt', 'herramienta.llamada', '2026-12-03T10:00:04.000Z', '{"herramienta":"consultar_pedido"}'),
       (3, 1, 'claude', 'agente.pensando', '2026-12-03T10:00:03.000Z', '{}'), (4, 1, 'google', 'agente.pensando', '2026-12-03T10:00:03.000Z', '{}')`);
   const leer = async (ahora) => { const [a] = archivosCaseflow(dir); return leerCaseflow(a, c.almacen.archivo(a.ruta), c, ahora); };
   let e = await leer(t);
   const enPantalla = (ahora) => c.consultas.estado(caseflowActivos(e, ahora)).agentes.map((a) => [a.servicio, a.titulo, a.tipo, a.modelo, a.tokens[0], a.proyecto]);
-  assert.deepEqual(enPantalla(t), [['codex', 'Mateo en CaseFlow: Me cobraron dos veces', 'lee', 'GPT-6.2 Sol', 0, 'CaseFlow'], ['claude', 'Vera en CaseFlow: Otra talla', 'piensa', 'Claude Sonnet', 300, 'CaseFlow']]);
+  assert.deepEqual(enPantalla(t), [['codex', 'Sol en CaseFlow: Me cobraron dos veces', 'lee', 'GPT-6.2 Sol', 0, 'CaseFlow'], ['claude', 'Sonnet en CaseFlow: Otra talla', 'piensa', 'Claude Sonnet', 300, 'CaseFlow'],
+    ['antigravity', 'Helium en CaseFlow: Lo de Helium', 'piensa', 'Gemini Helium', 0, 'CaseFlow']]);
   db.exec('UPDATE casos SET tokens = 90 WHERE id = 1');
   e = await leer(t + 1000);
   assert.equal(enPantalla(t)[0][4], 90);
@@ -173,6 +174,29 @@ await prueba('CaseFlow: Mateo y Vera salen trabajando en directo, con su modelo,
   e = await leer(t + 2000);
   assert.deepEqual(enPantalla(t), []);
   assert.equal(crearAtribucion([raiz]).deCarpeta('C:\\Users\\X\\AppData\\Local\\Temp\\caseflow-google'), 'CaseFlow');
+});
+
+await prueba('CaseFlow: las conversaciones de Helium son una sola sesión por jornada, también las ya leídas', async () => {
+  const c = nuevo();
+  const num = (n) => { const b = []; do { b.push((n % 128) | (n > 127 ? 128 : 0)); n = Math.floor(n / 128); } while (n); return Buffer.from(b); };
+  const dato = (f, v) => (typeof v === 'number' ? Buffer.concat([num(f * 8), num(v)]) : Buffer.concat([num(f * 8 + 2), num(Buffer.byteLength(v)), Buffer.from(v)]));
+  const conversacion = (nombre, segundo, cwd) => {
+    const ruta = path.join(tmp, `${nombre}.db`); const db = new DatabaseSync(ruta);
+    db.exec('CREATE TABLE trajectory_metadata_blob (data BLOB); CREATE TABLE gen_metadata (idx INTEGER, data BLOB); CREATE TABLE steps (idx INTEGER, step_type INTEGER, status INTEGER, metadata BLOB, step_payload BLOB)');
+    db.prepare('INSERT INTO trajectory_metadata_blob VALUES (?)').run(dato(1, dato(1, cwd)));
+    db.prepare('INSERT INTO steps VALUES (0, 15, 3, ?, NULL)').run(Buffer.concat([dato(1, dato(1, segundo)), dato(9, Buffer.concat([dato(1, 7), dato(2, 100), dato(3, 10)]))])); db.close();
+    return archivo(ruta);
+  };
+  const t = Date.parse('2026-12-03T10:00:20.000Z') / 1000; const temporal = 'C:/Users/X/AppData/Local/Temp/caseflow-google';
+  const casa = path.join(tmp, 'caseflow-vivo');
+  assert.equal(sesionHelium(t * 1000, casa), 'antigravity:caseflow-2026-12-03T10:00:00.000Z');
+  assert.equal(sesionHelium(t * 1000 - 864e5, casa), 'antigravity:caseflow-anteriores');
+  // Una de ellas ya estaba apuntada por separado, como hacían las versiones anteriores.
+  c.almacen.uso({ id: 'antigravity:n1:0', servicio: 'antigravity', ts: t * 1000, sesion: 'antigravity:n1', entrada: 100, salida: 10 });
+  const helium = [conversacion('n1', t, temporal), conversacion('n2', t + 9, temporal)]; const mia = conversacion('m1', t, path.join(raiz, 'tienda'));
+  for (const a of [...helium, mia, helium[0]]) await leerAntigravity(a, c.almacen.archivo(a.ruta), c);
+  const s = c.consultas.sesiones({ servicio: 'antigravity' }).map((x) => [x.titulo, x.proyectos[0], x.tokens[0]]).sort((a, b) => b[2] - a[2]);
+  assert.deepEqual(s, [['CaseFlow, casos de Helium', 'CaseFlow', 220], ['Sesión sin título', 'tienda', 110]]);
 });
 
 await prueba('proyecto nuevo: crea la carpeta y pone las skills donde las busca cada IA', async () => {

@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { CARPETA_HELIUM, sesionHelium } from './caseflow.js';
 import { recortar } from './lineas.js';
 
 const CASA = path.join(os.homedir(), '.gemini');
@@ -34,6 +35,7 @@ export function campos(b) {
   }
   return o;
 }
+const hora = (metadata) => { try { return (sub(campos(metadata), 1)?.[1]?.[0] ?? 0) * 1000; } catch { return 0; } };
 const sub = (o, f) => { try { return o?.[f] ? campos(o[f][0]) : null; } catch { return null; } };
 
 export function archivosAntigravity(casa = CASA) {
@@ -74,8 +76,8 @@ export function titulosAntigravity(casa = CASA) {
 export async function leerAntigravity(archivo, previo, { almacen, atribucion }) {
   const e = previo?.estado ?? { proyecto: null, paso: -1 };
   const id = path.basename(archivo.ruta, '.db');
-  const sesion = `antigravity:${id}`;
-  e.sesion = sesion;
+  const propia = `antigravity:${id}`;
+  let sesion = e.helium ?? propia;
   const db = new DatabaseSync(archivo.ruta, { readOnly: true });
   try {
     const meta = db.prepare('SELECT data FROM trajectory_metadata_blob LIMIT 1').get();
@@ -83,9 +85,15 @@ export async function leerAntigravity(archivo, previo, { almacen, atribucion }) 
       let cwd = null;
       try { cwd = Buffer.from(campos(campos(meta.data)[1][0])[1][0]).toString('utf8'); } catch { /* sin carpeta */ }
       const base = atribucion.deCarpeta(cwd);
+      e.carpeta = !!cwd;
+      if (!e.helium && cwd && CARPETA_HELIUM.test(cwd)) {
+        const primero = db.prepare('SELECT metadata FROM steps ORDER BY idx').all().map((f) => hora(f.metadata)).find(Boolean);
+        if (primero) { e.helium = sesion = sesionHelium(primero); almacen.titulo(sesion, 'antigravity', 'CaseFlow, casos de Helium'); almacen.mover(propia, sesion, base); }
+      }
       if (base && base !== e.base) fijar(base);
       e.base = base;
     }
+    e.sesion = sesion;
     // Los últimos pasos se reescriben mientras están en marcha, así que se vuelven a leer.
     const desde = Math.max(-1, e.paso - 4);
     const filas = db.prepare('SELECT idx, step_type tipo, status estado, metadata, step_payload carga FROM steps WHERE idx > ? ORDER BY idx').all(desde);
@@ -116,10 +124,10 @@ export async function leerAntigravity(archivo, previo, { almacen, atribucion }) 
     e.ahora = f.estado === HECHO ? 'piensa' : tipo ?? 'piensa';
     e.marcha = f.estado !== HECHO && f.estado !== 6 && f.estado !== 7;
     e.ultimo = ts;
-    if (tipo) almacen.accion({ id: `${sesion}:${f.idx}`, servicio: 'antigravity', ts, sesion, proyecto: e.proyecto, tipo });
+    if (tipo && !e.helium) almacen.accion({ id: `${propia}:${f.idx}`, servicio: 'antigravity', ts, sesion, proyecto: e.proyecto, tipo });
     const u = sub(m, 9);
     if (u) {
-      almacen.uso({ id: `${sesion}:${f.idx}`, servicio: 'antigravity', ts, sesion, proyecto: e.proyecto, modelo: u[1] ? `agy:${u[1][0]}` : null,
+      almacen.uso({ id: `${propia}:${f.idx}`, servicio: 'antigravity', ts, sesion, proyecto: e.proyecto, modelo: u[1] ? `agy:${u[1][0]}` : null,
         entrada: u[2]?.[0], cacheLeida: u[5]?.[0], cacheEscrita: u[4]?.[0], salida: u[3]?.[0] });
       if (u[1]) e.pendientes = [...new Set([...(e.pendientes ?? []), u[1][0]])];
     }

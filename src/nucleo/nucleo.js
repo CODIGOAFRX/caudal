@@ -13,7 +13,7 @@ import { archivosCodex, leerCodex, titulosCodex } from './fuentes/codex.js';
 import { archivosAntigravity, leerAntigravity, titulosAntigravity } from './fuentes/antigravity.js';
 import { archivosCaseflow, caseflowActivos, leerCaseflow } from './fuentes/caseflow.js';
 
-export const VERSION = '1.2.1';
+export const VERSION = '1.2.2';
 const FUENTES = [
   { id: 'claude', listar: archivosClaude, leer: leerClaude },
   { id: 'codex', listar: archivosCodex, leer: leerCodex },
@@ -54,6 +54,8 @@ export function crearNucleo({ carpeta = path.join(os.homedir(), '.caudal'), abri
             const g = almacen.archivo(a.ruta);
             v = g ? { mtime: g.mtime, tamano: g.tamano, estado: g.estado } : { estado: {} };
             v.servicio = f.id;
+            // Las conversaciones leídas antes de reconocer a Helium se repasan una vez.
+            if (f.id === 'antigravity' && g && !('carpeta' in g.estado) && (g.estado.base === null || /^caseflow$/i.test(g.estado.base))) v.mtime = 0;
             vistos.set(a.ruta, v);
           }
           if (v.mtime !== a.mtime || v.tamano !== a.tamano) cambios.push([f, a, v]);
@@ -92,9 +94,10 @@ export function crearNucleo({ carpeta = path.join(os.homedir(), '.caudal'), abri
       if (!p || v.mtime > p.mtime) porSesion.set(s, v);
     }
     const lista = [...vistos.values()].filter((v) => v.servicio === 'caseflow').flatMap((v) => caseflowActivos(v.estado, ahora));
+    const conHelium = lista.some((a) => a.sesion.startsWith('antigravity:'));
     for (const { cwd, ...a } of abiertasClaude()) {
       if (cwd && path.resolve(cwd) === path.resolve(carpeta)) continue; // la consulta de límites del propio Caudal
-      if (cwd && path.basename(cwd) === 'caseflow-claude') continue; // es Vera: sale con sus datos por CaseFlow
+      if (cwd && path.basename(cwd) === 'caseflow-claude') continue; // es Sonnet: sale con sus datos por CaseFlow
       const v = porSesion.get(a.sesion);
       const reciente = Math.max(v?.mtime ?? 0, a.cambio ?? 0);
       if (a.estado === 'waiting' && ahora - reciente < 12 * 3600e3) lista.push({ ...a, estado: 'espera', tipo: null, cambio: undefined });
@@ -103,6 +106,8 @@ export function crearNucleo({ carpeta = path.join(os.homedir(), '.caudal'), abri
     for (const [s, v] of porSesion) {
       const e = v.estado;
       if (v.servicio === 'codex' && e.turno && ahora - v.mtime < 10 * 60e3) lista.push({ sesion: s, desde: e.turno, estado: 'trabaja', tipo: e.ahora });
+      // Helium ya sale por CaseFlow, con una sola tarjeta. Hasta saber su carpeta, una conversación nueva puede ser suya.
+      if (v.servicio === 'antigravity' && (e.helium || (!e.carpeta && conHelium))) continue;
       if (v.servicio === 'antigravity' && antigravityActiva(e, v.mtime, ahora)) lista.push({ sesion: s, estado: 'trabaja', tipo: e.ahora });
     }
     return lista;

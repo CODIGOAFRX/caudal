@@ -105,7 +105,7 @@
   window.caudalDemo = {
     alCambiar(fn) { avisar = fn; },
     async estado() {
-      return copia({ ahora: Date.now(), version: '1.2.1', raices: ['~/proyectos'], progreso: null, lanzables: { claude: ['app', 'consola'], codex: ['app', 'consola'], antigravity: modo.has('vacio') || modo.has('peor') ? [] : ['consola'] }, servicios, agentes: vivos, anterior: null, proyectos: proyectos(), dias: enDias(usos), cuenta: {} });
+      return copia({ ahora: Date.now(), version: '1.2.2', raices: ['~/proyectos'], progreso: null, lanzables: { claude: ['app', 'consola'], codex: ['app', 'consola'], antigravity: modo.has('vacio') || modo.has('peor') ? [] : ['consola'] }, servicios, agentes: vivos, anterior: null, proyectos: proyectos(), dias: enDias(usos), cuenta: {} });
     },
     async proyecto(id) {
       const l = usos.filter((u) => u.p === id); const ss = sesiones.filter((s) => s.proyectos[0] === id); const m = new Map();

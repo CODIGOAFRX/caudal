@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { CARPETA_HELIUM } from './fuentes/caseflow.js';
 
 const CANDIDATAS = ['Documents/code', 'code', 'dev', 'Projects', 'projects', 'repos', 'source/repos', 'Developer'];
 const IGNORADAS = new Set(['node_modules', 'dist', 'target']);
@@ -59,7 +60,7 @@ export function crearAtribucion(raices) {
     deCarpeta(cwd) {
       if (!cwd) return null;
       const c = normalizar(cwd);
-      if (/\/caseflow-google$/i.test(c)) return conocido('caseflow') ?? 'CaseFlow'; // Nico trabaja en una carpeta temporal vacía
+      if (CARPETA_HELIUM.test(c)) return conocido('caseflow') ?? 'CaseFlow'; // Helium trabaja en una carpeta temporal vacía
       for (const r of lista) {
         if (c.toLowerCase() === r.toLowerCase()) return '';
         if (c.toLowerCase().startsWith(`${r.toLowerCase()}/`)) {

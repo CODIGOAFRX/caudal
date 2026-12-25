@@ -1,5 +1,5 @@
-// CaseFlow: Mateo (ChatGPT) y Vera (Claude) no dejan registro en Codex ni en Claude Code, así que se leen de su base.
-// Nico trabaja con Antigravity, que ya guarda sus conversaciones: aquí se salta para no contarlo dos veces.
+// CaseFlow: Sol (ChatGPT) y Sonnet (Claude) no dejan registro en Codex ni en Claude Code, así que se leen de su base.
+// Helium trabaja con Antigravity, que ya guarda los tokens de cada conversación: de aquí sólo sale lo que está haciendo.
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,8 +8,9 @@ import path from 'node:path';
 const CASA = path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData/Local'), 'dev.pedrogomez.caseflow');
 // El modelo es el que usa CaseFlow cuando la persona no ha elegido otro.
 const AGENTES = {
-  chatgpt: { servicio: 'codex', nombre: 'Mateo', modelo: 'gpt-6.2-sol' },
-  claude: { servicio: 'claude', nombre: 'Vera', modelo: 'haiku' },
+  chatgpt: { servicio: 'codex', nombre: 'Sol', modelo: 'gpt-6.2-sol' },
+  claude: { servicio: 'claude', nombre: 'Sonnet', modelo: 'sonnet' },
+  google: { servicio: 'antigravity', nombre: 'Helium', modelo: 'gemini-helium', aparte: true },
 };
 const TIPOS = { consultar_pedido: 'lee', consultar_politica: 'lee', consultar_stock: 'lee', responder_cliente: 'escribe', escalar_a_persona: 'delega' };
 const RECIENTE = 2 * 60e3;
@@ -21,6 +22,20 @@ export function archivosCaseflow(casa = CASA) {
     try { const w = fs.statSync(`${ruta}-wal`); if (w.size) { tamano += w.size; mtime = Math.max(mtime, w.mtimeMs); } } catch { /* sin WAL */ }
     return [{ ruta, tamano, mtime: Math.round(mtime) }];
   } catch { return []; /* no está instalado */ }
+}
+
+const sesionDe = (agente, inicio) => `${AGENTES[agente].servicio}:caseflow-${inicio}`;
+
+// Antigravity abre una conversación por caso. Todas las de una jornada son la misma sesión de Helium.
+export const CARPETA_HELIUM = /[\\/]caseflow-google[\\/]?$/i;
+export function sesionHelium(ts, casa = CASA) {
+  let inicio = 'anteriores';
+  try {
+    const db = new DatabaseSync(path.join(casa, 'caseflow.db'), { readOnly: true });
+    // Antigravity apunta la hora en segundos enteros: el primer paso puede quedar justo antes del inicio.
+    try { inicio = db.prepare('SELECT inicio FROM jornadas WHERE inicio <= ? ORDER BY id DESC LIMIT 1').get(new Date(ts + 1000).toISOString())?.inicio ?? inicio; } finally { db.close(); }
+  } catch { /* CaseFlow ya no está */ }
+  return sesionDe('google', inicio);
 }
 
 // Entre un caso y el siguiente se le sigue dando por ocupado unos segundos. Con un caso entre manos, mientras dé señales.
@@ -44,13 +59,13 @@ export async function leerCaseflow(archivo, previo, { almacen, atribucion }, aho
   } finally { db.close(); }
 
   const proyecto = atribucion.carpetas().get('caseflow')?.nombre ?? 'CaseFlow';
-  const sesionDe = (agente, inicio) => `${AGENTES[agente].servicio}:caseflow-${inicio}`;
   // CaseFlow no apunta el modelo de cada caso: sólo se sabe el de los que se ven en marcha.
   const modeloDe = (agente, momento) => {
     if (ahora - momento > RECIENTE) return 'caseflow';
     const m = elegidos[agente] ?? AGENTES[agente].modelo;
     return agente === 'claude' ? `claude-${m}` : m;
   };
+  const conUso = almacen.db.prepare('SELECT 1 FROM usos WHERE sesion = ? LIMIT 1');
   const casos = {};
   const pasosDe = { ...antes.pasos };
   almacen.transaccion(() => {
@@ -75,6 +90,11 @@ export async function leerCaseflow(archivo, previo, { almacen, atribucion }, aho
       const sesion = sesionDe(f.agente, f.inicio);
       almacen.titulo(sesion, a.servicio, `CaseFlow, casos de ${a.nombre}`);
       const ts = Date.parse(f.momento);
+      if (a.aparte) {
+        // Hasta que Antigravity apunta su primera respuesta, para que ya se sepa de qué proyecto es.
+        if (f.estado === 'en_curso' && !conUso.get(sesion)) almacen.uso({ id: `caseflow:${clave}:${f.agente}`, servicio: a.servicio, ts, sesion, proyecto, modelo: modeloDe(f.agente, ts) });
+        continue;
+      }
       // Se apunta desde que empieza, aunque aún no haya gasto, para que se sepa de qué proyecto y modelo es.
       // Sólo hay un total por caso, sin separar la caché ni la salida: va entero como entrada.
       if (nuevos > 0 || (f.estado === 'en_curso' && !partes[f.agente])) {

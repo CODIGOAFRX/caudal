@@ -50,6 +50,8 @@ export function abrirAlmacen(ruta) {
   const tituloSiFalta = db.prepare('INSERT OR IGNORE INTO sesiones VALUES (?,?,?)');
   const rellenaUsos = db.prepare('UPDATE usos SET proyecto = ? WHERE sesion = ? AND proyecto IS NULL');
   const rellenaAcciones = db.prepare('UPDATE acciones SET proyecto = ? WHERE sesion = ? AND proyecto IS NULL');
+  const mueveUsos = db.prepare('UPDATE usos SET sesion = ?, proyecto = ? WHERE sesion = ?');
+  const mueveAcciones = db.prepare('UPDATE acciones SET sesion = ?, proyecto = ? WHERE sesion = ?');
   const leeArchivo = db.prepare('SELECT * FROM archivos WHERE ruta = ?');
   const guardaArchivo = db.prepare('INSERT OR REPLACE INTO archivos VALUES (?,?,?,?,?)');
   const modelo = db.prepare('INSERT OR REPLACE INTO modelos VALUES (?,?)');
@@ -63,6 +65,8 @@ export function abrirAlmacen(ruta) {
     accion(a) { accion.run(a.id, a.servicio, a.ts, a.sesion, a.proyecto ?? null, a.tipo); },
     titulo(id, servicio, texto, forzar = true) { (forzar ? titulo : tituloSiFalta).run(id, servicio, texto); },
     rellenar(sesion, proyecto) { rellenaUsos.run(proyecto, sesion); rellenaAcciones.run(proyecto, sesion); },
+    // Una sesión pasa a formar parte de otra.
+    mover(de, a, proyecto) { mueveUsos.run(a, proyecto, de); mueveAcciones.run(a, proyecto, de); },
     archivo(ruta) {
       const f = leeArchivo.get(ruta);
       return f ? { ...f, estado: JSON.parse(f.estado) } : null;
