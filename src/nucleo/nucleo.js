@@ -13,7 +13,7 @@ import { archivosCodex, leerCodex, titulosCodex } from './fuentes/codex.js';
 import { archivosAntigravity, leerAntigravity, titulosAntigravity } from './fuentes/antigravity.js';
 import { archivosCaseflow, caseflowActivos, leerCaseflow } from './fuentes/caseflow.js';
 
-export const VERSION = '1.2.2';
+export const VERSION = '1.2.3';
 const FUENTES = [
   { id: 'claude', listar: archivosClaude, leer: leerClaude },
   { id: 'codex', listar: archivosCodex, leer: leerCodex },
