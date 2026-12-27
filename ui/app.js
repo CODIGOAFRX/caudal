@@ -1,5 +1,6 @@
 import { fuente } from './fuente.js';
 import { CARRILES, GIRO, logo, minutosVisibles, pausar, pianola, quieto } from './dibujo.js';
+import { mirar, repintarFilas } from './transiciones.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -71,7 +72,7 @@ function reparto(servicios, max) {
   const txt = t.map(([s, n]) => `${NOMBRES[s]} ${tok(n)}`).join(', ');
   return `<div class="reparto" role="img" aria-label="${txt || 'Sin uso'}" data-globo="${txt}">${t.map(([s, n]) => `<i data-s="${s}" style="width:${((n / max) * 100).toFixed(2)}%"></i>`).join('')}</div>`;
 }
-const medida = () => `<div class="grupo-botones" role="group" aria-label="Qué se cuenta">
+const medida = () => `<div class="grupo-botones" data-barra="medida" role="group" aria-label="Qué se cuenta">
   <button type="button" data-foco="m0" data-medida="0" aria-pressed="${S.medida === 0}">Con caché</button><button type="button" data-foco="m1" data-medida="1" aria-pressed="${S.medida === 1}">Sin caché</button></div>`;
 const NOTA_CACHE = '<p class="nota">La caché es el contexto que el agente vuelve a leer en cada paso. Infla mucho el total; sin ella ves lo que es nuevo de verdad.</p>';
 
@@ -86,7 +87,7 @@ function ventana(w, s) {
   }
   return `<div class="ventana${r < 0.15 ? ' poco' : ''}"><span>${esc(w.nombre)}</span>
     <div class="bloques" data-s="${s}" role="meter" aria-label="${esc(`${NOMBRES[s]}, ${w.grupo ?? ''} ${w.nombre}: queda`)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(r * 100)}"><i style="--v:${r > 0 ? Math.max(1, Math.round(r * 20)) / 20 : 0}"></i></div>
-    <b>${pct(r)}</b><small>${nota}</small></div>`;
+    <b data-cifra="queda-${s}-${esc(w.grupo ?? '')}-${esc(w.nombre)}">${pct(r)}</b><small>${nota}</small></div>`;
 }
 function limites() {
   pintar($('#limites'), S.e.servicios.map((s) => {
@@ -125,7 +126,7 @@ function agentes() {
       ? `<span>Lo último fue ${srv(d.servicio)}</span>${pro}<span class="titulo">${esc(d.titulo)}</span><span class="cifras">${hace(d.ts)}</span>`
       : `<span class="verbo"><span class="punto" aria-hidden="true"></span>${d.estado === 'espera' ? 'Te está esperando' : VERBOS[d.tipo] ?? VERBOS.piensa}</span>${srv(d.servicio)}${pro}
         <span class="titulo" title="${esc(d.titulo)}">${esc(d.titulo)}</span>
-        <span class="cifras">${esc(d.modelo)}, <span class="lleva"></span>${tok(v(d.tokens))} tokens</span>`);
+        <span class="cifras">${esc(d.modelo)}, <span class="lleva"></span><span data-cifra="tokens-${esc(d.id)}">${tok(v(d.tokens))}</span> tokens</span>`);
     pintar($('.nombres', f.nodo), carriles(d.estado === 'trabaja' ? d.tipo : null));
     const cu = CARRILES.map((c) => [c, d.acciones.filter((x) => x[1] === c).length]).filter((x) => x[1]);
     $('canvas', f.nodo).setAttribute('aria-label', `Actividad reciente: ${cu.map(([c, k]) => `${k} ${HECHOS[c]}`).join(', ') || 'ninguna'}`);
@@ -178,7 +179,7 @@ const vistaProyectos = () => {
 function proyectos() {
   const caja = vistaProyectos(); const l = visibles();
   S.sel = Math.min(S.sel, l.length - 1);
-  pintar($('.controles', caja), `<div class="grupo-botones" role="group" aria-label="Estado">${['todos', ...Object.keys(ESTADOS)].map((k) => `<button type="button" data-foco="e${k}" data-estado="${k}" aria-pressed="${S.estado === k}">${k === 'todos' ? 'Todos' : `${ESTADOS[k]}s`}</button>`).join('')}</div>
+  pintar($('.controles', caja), `<div class="grupo-botones" data-barra="estado" role="group" aria-label="Estado">${['todos', ...Object.keys(ESTADOS)].map((k) => `<button type="button" data-foco="e${k}" data-estado="${k}" aria-pressed="${S.estado === k}">${k === 'todos' ? 'Todos' : `${ESTADOS[k]}s`}</button>`).join('')}</div>
     <label>Ordenar por <select data-foco="orden" id="orden-por">${[['ultimo', 'último uso'], ['total', 'total'], ['semana', '7 días'], ['nombre', 'nombre']].map(([k, n]) => `<option value="${k}"${S.orden === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
     ${medida()}${fuente.elegirCarpeta ? '<button type="button" class="boton" data-foco="raiz" data-hacer="raiz">Cambiar carpeta</button>' : ''}`);
   cajaNueva();
@@ -189,13 +190,14 @@ function proyectos() {
 }
 
 // Una caja por proyecto. Sólo se repinta la que cambia, para no perder el foco ni parpadear bajo el ratón.
-function ponerCajas(donde, lista, semanal) {
+const ponerCajas = (donde, lista, semanal) => repintarFilas(donde, () => cajas(donde, lista, semanal));
+function cajas(donde, lista, semanal) {
   const mapa = donde.mapa ??= new Map();
   for (const [id, n] of mapa) if (!lista.some((p) => p.id === id)) { n.remove(); mapa.delete(id); }
   if (!mapa.size) { donde.replaceChildren(); pintado.delete(donde); }
   lista.forEach((p, i) => {
     let n = mapa.get(p.id);
-    if (!n) { n = document.createElement('article'); mapa.set(p.id, n); }
+    if (!n) { n = document.createElement('article'); n.dataset.fila = p.id; mapa.set(p.id, n); }
     const vivo = S.e.agentes.find((a) => a.proyecto === p.id && a.estado !== 'dormido');
     n.className = `caja${vivo ? ' viva' : ''}${i === S.sel ? ' sel' : ''}`;
     if (vivo) n.dataset.s = vivo.servicio; else delete n.dataset.s;
@@ -335,10 +337,10 @@ function registro() {
   const c = S.e.cuenta.codex;
   const abierto = $('#v-registro details')?.open;
   const nuevo = pintar($('#v-registro'), `<div class="controles">
-    <div class="grupo-botones" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días'], [0, 'Todo']].map(([k, n]) => `<button type="button" data-foco="d${k}" data-dias="${k}" aria-pressed="${S.dias === k}">${n}</button>`).join('')}</div>
-    <div class="grupo-botones" role="group" aria-label="Servicio">${[['', 'Todos'], ...Object.entries(NOMBRES)].map(([k, n]) => `<button type="button" data-foco="x${k}" data-servicio="${k}" aria-pressed="${S.servicio === k}">${n}</button>`).join('')}</div>
+    <div class="grupo-botones" data-barra="periodo" role="group" aria-label="Periodo">${[[7, '7 días'], [30, '30 días'], [90, '90 días'], [0, 'Todo']].map(([k, n]) => `<button type="button" data-foco="d${k}" data-dias="${k}" aria-pressed="${S.dias === k}">${n}</button>`).join('')}</div>
+    <div class="grupo-botones" data-barra="servicio" role="group" aria-label="Servicio">${[['', 'Todos'], ...Object.entries(NOMBRES)].map(([k, n]) => `<button type="button" data-foco="x${k}" data-servicio="${k}" aria-pressed="${S.servicio === k}">${n}</button>`).join('')}</div>
     ${medida()}<button type="button" class="boton" data-foco="csv" data-hacer="exportar">Exportar a CSV</button></div>
-    <p><span class="cifra">${tok(tot)}</span> tokens ${S.dias ? `en ${S.dias} días` : 'en total'}</p>
+    <p><span class="cifra" data-cifra="total">${tok(tot)}</span> tokens ${S.dias ? `en ${S.dias} días` : 'en total'}</p>
     ${grafica(dias, S.servicio, anchoUtil())}${leyenda}${tablaDias(dias)}${NOTA_CACHE}
     ${c ? `<p class="nota">Según OpenAI, tu cuenta de Codex suma ${tok(c.total)} desde el ${fecha(c.desde, { day: 'numeric', month: 'long', year: 'numeric' })}, incluido lo que no pasó por este equipo. Aquí sólo se reparte por proyecto lo que hay en él.</p>` : ''}
     <h2>Sesiones</h2>${tablaSesiones(S.sesiones, true)}`);
@@ -539,5 +541,9 @@ if (window.caudal) document.body.classList.add('escritorio');
 if (matchMedia('(pointer: fine)').matches) entrada.focus({ preventScroll: true });
 fuente.alCambiar(actualizar);
 actualizar();
+// Nada que se lance con el teclado se anima: el CSS lo apaga mientras se usa.
+addEventListener('keydown', () => { document.documentElement.dataset.teclado = ''; }, true);
+addEventListener('pointerdown', () => { delete document.documentElement.dataset.teclado; }, true);
+mirar();
 setInterval(() => { if (!document.hidden) render(); }, 20e3); // los «hace 3 min» también envejecen
 requestAnimationFrame(animar);

@@ -1,0 +1,227 @@
+/* Movimiento con las recetas de transitions.dev (Jakub Antalik). Los valores van literales; sólo cambian los selectores por los de esta web.
+   Primero la escala común, luego cada receta y al final lo que las une a esta interfaz. */
+
+:root {
+  /* ── Motion tokens — shared scale ──────────────────────────────
+     Reference these with var(--…) anywhere in your project. The
+     transitions below ship literal values so each snippet works on
+     its own; `transitions refine` maps hardcoded values back to
+     these tokens. */
+  /* Durations */
+  --duration-stagger: 40ms;  /* per-item stagger offset */
+  --duration-micro: 80ms;  /* tooltip/path delay, shake segment, large stagger */
+  --duration-quick: 150ms;  /* modal/dropdown close, text swap, tooltip appear */
+  --duration-fast: 250ms;  /* icon swap, dropdown/modal open, tabs sliding, page slide */
+  --duration-medium: 350ms;  /* panel close, toast close */
+  --duration-slow: 400ms;  /* panel open, skeleton content reveal, input clear */
+  --duration-very-slow: 500ms;  /* emphasis moments, badge appear, text reveal, success check */
+  /* Easings */
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);  /* modal/dropdown/panel open + close, page slide, resize, position change */
+  --ease-in-out: ease-in-out;  /* icon swap, text swap, text reveal, skeleton reveal */
+  --ease-out: ease-out;  /* tooltip open / close */
+  --ease-linear: linear;  /* shimmer, skeleton pulse, spinner */
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);  /* badge pop open */
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);  /* bouncy hover-out (avatar return) */
+  /* Distances */
+  --distance-micro: 4px;  /* text swap */
+  --distance-small: 6px;  /* error shake (small segment) */
+  --distance-base: 8px;  /* badge diagonal reveal, page slide, error shake (large segment) */
+  --distance-medium: 12px;  /* text reveal */
+  --distance-large: 30px;  /* check badge appear */
+  /* Scales */
+  --scale-large: 0.96;  /* modal open / close */
+  --scale-medium: 0.97;  /* dropdown open */
+  --scale-small: 0.98;  /* tooltip open */
+  --scale-tiny: 0.99;  /* dropdown close */
+  /* Blur */
+  --blur-small: 2px;  /* panel reveal, icon swap, text swap, skeleton reveal, number pop-in */
+  --blur-medium: 3px;  /* page slide, text reveal */
+  --blur-large: 8px;  /* success check open */
+}
+
+/* ---------- Button press and hover (39) ---------- */
+:root {
+  --press-hover-in: 120ms;
+  --press-hover-out: 200ms;
+  --press-dur: 80ms;
+  --press-release: 150ms;
+  --press-scale: 0.97;
+  --press-icon-scale: 0.95;
+  --press-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:is(.boton, .mas) {
+  transition:
+    scale var(--press-release) var(--press-ease),
+    background-color var(--press-hover-out) ease,
+    color var(--press-hover-out) ease,
+    border-color var(--press-hover-out) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.boton, .mas):hover {
+    transition-duration: var(--press-release), var(--press-hover-in), var(--press-hover-in);
+  }
+}
+:is(.boton, .mas):active {
+  scale: var(--press-scale);
+  transition-duration: var(--press-dur), var(--press-hover-in), var(--press-hover-in);
+}
+.mas:active { scale: var(--press-icon-scale); }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.boton, .mas):active,
+  .mas:active { scale: none; }
+}
+
+/* ---------- Toast open / close (22) ---------- */
+:root {
+  --toast-open: 350ms;
+  --toast-close: 250ms;
+  --toast-distance: 16px;
+  --toast-blur: 2px;
+  --toast-scale: 0.97;
+  --toast-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aviso {
+  opacity: 0;
+  transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+  filter: blur(var(--toast-blur));
+  will-change: transform, opacity, filter;
+  transition:
+    opacity var(--toast-close) var(--toast-ease),
+    transform var(--toast-close) var(--toast-ease),
+    filter var(--toast-close) var(--toast-ease);
+}
+.aviso.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  transition:
+    opacity var(--toast-open) var(--toast-ease),
+    transform var(--toast-open) var(--toast-ease),
+    filter var(--toast-open) var(--toast-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso { transition: none !important; }
+}
+
+/* ---------- Tabs sliding (16) ---------- */
+:root {
+  --tabs-dur: 250ms;
+  --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- List row enter and exit (48) ---------- */
+:root {
+  --rows-enter: 250ms;
+  --rows-exit: 150ms;
+  --rows-collapse: 200ms;
+  --rows-distance: 4px;
+  --rows-flash-dur: 1200ms;
+  --rows-flash: rgba(23, 24, 28, 0.06);
+  --rows-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Table sort reorder (54) ---------- */
+:root {
+  --tsort-dur: 300ms;
+  --tsort-arrow: 200ms;
+  --tsort-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Progress bar (45) ---------- */
+:root {
+  --progress-dur: 400ms;
+  --progress-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --progress-cycle: 1400ms;
+  --progress-sweep-ease: ease-in-out;
+  --progress-h: 6px;
+}
+
+/* ---------- Number subtle change (36) ---------- */
+:root {
+  --subtle-dur: 455ms;
+  --subtle-distance: 0.14em;
+  --subtle-blur: 0.042em;
+  --subtle-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.t-subtle-number {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+.t-subtle-slot { position: relative; display: inline-block; }
+.t-subtle-new { display: inline-block; }
+.t-subtle-old { position: absolute; inset: 0; text-align: center; pointer-events: none; }
+.t-subtle-number.is-animating .t-subtle-new {
+  animation: t-subtle-in var(--subtle-dur) var(--subtle-ease) both;
+}
+.t-subtle-number.is-animating .t-subtle-old {
+  animation: t-subtle-out var(--subtle-dur) var(--subtle-ease) both;
+}
+@keyframes t-subtle-in {
+  from {
+    transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1)));
+    opacity: 0;
+    filter: blur(var(--subtle-blur));
+  }
+}
+@keyframes t-subtle-out {
+  to {
+    transform: translateY(calc(var(--subtle-distance) * var(--subtle-dir, 1) * -1));
+    opacity: 0;
+    filter: blur(var(--subtle-blur));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-subtle-number .t-subtle-new { animation: none !important; }
+  .t-subtle-number .t-subtle-old { display: none; }
+}
+
+/* ---------- Tooltip open/close (17) ---------- */
+:root {
+  --tt-in-dur: 150ms;
+  --tt-out-dur: 50ms;
+  --tt-scale: 0.98;
+  --tt-delay: 80ms;
+  --tt-in-ease: ease-out;
+  --tt-out-ease: ease-out;
+  --tt-move-dur: 160ms;
+  --tt-move-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Unión con Caudal ---------- */
+/* La pastilla viaja sola: la coloca transiciones.js, que añade el <span> al empezar. */
+[data-barra] { position: relative; }
+[data-barra] > :not(.t-tabs-pill) { position: relative; z-index: 1; }
+.t-tabs-pill { position: absolute; top: 0; left: 0; z-index: 0; width: 0; height: 0; border-radius: 0; background: #23376099; pointer-events: none; transition: transform var(--tabs-dur) var(--tabs-ease), width var(--tabs-dur) var(--tabs-ease), height var(--tabs-dur) var(--tabs-ease); }
+.grupo-botones[data-barra] button[aria-pressed="true"] { background: transparent; }
+@media (prefers-reduced-motion: reduce) { .t-tabs-pill { transition: none !important; } }
+@media (forced-colors: active) { .t-tabs-pill { background: Highlight; } }
+/* Las vistas llevan filete: la misma pastilla, dibujada sólo por debajo. */
+.vistas > .t-tabs-pill { background: linear-gradient(var(--azul), var(--azul)) bottom / 100% 2px no-repeat; }
+.vistas > .t-tabs-pill { background-size: calc(100% - 20px) 2px; background-position: center bottom; }
+.vistas button[aria-current]::after { content: none; }
+:is(.vistas, .grupo-botones) button { transition: color var(--tabs-dur) var(--tabs-ease); }
+/* Regla de Caudal: nada que se lance con el teclado se anima. */
+[data-teclado] :is(.t-tabs-pill, .vistas button, .grupo-botones button, [data-fila]) { transition: none !important; animation: none !important; }
+
+[data-fila] { --rows-flash: rgb(122 162 247 / .12); }
+[data-fila].is-moving { position: relative; z-index: 1; transition: translate var(--tsort-dur) var(--tsort-ease); }
+[data-fila][data-new] { animation: fila-entra var(--rows-enter) var(--rows-ease) var(--fila-edad, 0ms) backwards, fila-destello var(--rows-flash-dur) ease-out var(--fila-edad, 0ms); }
+[data-fila].is-leaving { opacity: 0; translate: 0 calc(var(--rows-distance) * -1); transition: opacity var(--rows-exit) ease-out, translate var(--rows-exit) ease-out; }
+@keyframes fila-entra { from { opacity: 0; translate: 0 calc(var(--rows-distance) * -1); } }
+@keyframes fila-destello { from { background-color: var(--rows-flash); } }
+@media (prefers-reduced-motion: reduce) { [data-fila] { animation: none !important; transition: none !important; translate: none !important; } }
+
+/* Progress bar (45): los límites bajan y el reparto se estira desde donde estaba. */
+.bloques i { transition: transform var(--progress-dur) var(--progress-ease); }
+
+/* Tooltip (17): sale con una espera mínima y se va al instante. Sigue al ratón, así que no viaja. */
+.globo { animation: globo var(--tt-in-dur) var(--tt-in-ease) var(--tt-delay) backwards; transform-origin: 0 100%; }
+@keyframes globo { from { opacity: 0; scale: var(--tt-scale); } }
+@media (prefers-reduced-motion: reduce) { .bloques i, :is(.vistas, .grupo-botones) button { transition: none !important; } .globo { animation: none; } }

@@ -77,7 +77,7 @@ main h2 small { font-size: inherit; font-weight: 350; color: var(--tinta-3); mar
 .ventana .corto { color: var(--ambar); }
 .ventana.poco b { color: var(--rojo); }
 .bloques { height: 14px; background: var(--hueco); --m: repeating-linear-gradient(90deg, #000 0 calc(5% - 2px), transparent calc(5% - 2px) 5%); -webkit-mask: var(--m); mask: var(--m); }
-.bloques i { display: block; height: 100%; width: 100%; background: var(--c); transform-origin: left; transform: scaleX(calc(var(--v) - 0.005)); transition: transform 500ms var(--salida); }
+.bloques i { display: block; height: 100%; width: 100%; background: var(--c); transform-origin: left; transform: scaleX(calc(var(--v) - 0.005)); }
 .problema { color: var(--tinta-2); font-size: 13px; max-width: 48ch; }
 .problema.fallo { color: var(--ambar); margin-top: 8px; }
 .problema button { min-height: 24px; color: var(--azul); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; white-space: nowrap; }
@@ -130,9 +130,8 @@ main h2 small { font-size: inherit; font-weight: 350; color: var(--tinta-3); mar
 
 /* La caja vacía: un más que se convierte en formulario sin moverse del sitio. */
 .caja.nueva { padding: 0; background: none; border: 1px dashed #4a505d; display: grid; min-height: 218px; }
-.mas { display: grid; place-content: center; justify-items: center; gap: 16px; color: var(--tinta-2); transition: transform 160ms var(--salida); }
+.mas { display: grid; place-content: center; justify-items: center; gap: 16px; color: var(--tinta-2); }
 .mas svg { color: var(--tinta-3); }
-.mas:active { transform: scale(0.98); }
 .caja.nueva.abierta { grid-column: span 2; grid-row: span 2; background: var(--alto); border: 1px solid var(--linea); }
 #form-nuevo { display: flex; flex-direction: column; gap: 18px; padding: 16px 20px 18px; min-width: 0; transition: opacity 160ms var(--salida); }
 @starting-style { #form-nuevo { opacity: 0; } }
@@ -169,8 +168,7 @@ summary { cursor: pointer; min-height: 24px; color: var(--tinta-2); }
 .grupo-botones { display: flex; background: var(--alto); }
 .grupo-botones button { padding: 5px 11px; color: var(--tinta-2); }
 .grupo-botones button[aria-pressed="true"] { background: #23376099; color: #cfdfff; }
-.boton { background: var(--hueco); padding: 6px 13px; transition: transform 160ms var(--salida), background-color 120ms ease; }
-.boton:active { transform: scale(0.97); }
+.boton { background: var(--hueco); padding: 6px 13px; }
 .boton:disabled { color: var(--tinta-3); cursor: default; background: var(--alto); }
 .boton.principal { background: #2a5fc4; color: #fff; }
 select, textarea { background: var(--alto); border: 1px solid var(--linea); padding: 5px 8px; border-radius: 0; }
@@ -236,8 +234,7 @@ textarea { width: 100%; min-height: 96px; resize: vertical; display: block; }
 .globo { position: fixed; z-index: 10; pointer-events: none; background: #23262e; padding: 9px 12px; font-size: 13px; box-shadow: 0 6px 20px #0009; max-width: 320px; }
 .globo b { display: block; margin-bottom: 4px; }
 .globo .dato { padding: 0; }
-.aviso { position: fixed; right: 28px; bottom: 96px; background: #23262e; padding: 10px 16px; max-width: min(56ch, calc(100vw - 40px)); box-shadow: 0 6px 20px #0009; opacity: 0; translate: 0 8px; transition: opacity 200ms var(--salida), translate 200ms var(--salida); pointer-events: none; z-index: 12; }
-.aviso.visible { opacity: 1; translate: 0 0; }
+.aviso { position: fixed; right: 28px; bottom: 96px; background: #23262e; padding: 10px 16px; max-width: min(56ch, calc(100vw - 40px)); box-shadow: 0 6px 20px #0009; pointer-events: none; z-index: 12; }
 .aviso.mal { color: #ffc2b8; }
 
 @media (hover: hover) and (pointer: fine) {
@@ -263,4 +260,3 @@ textarea { width: 100%; min-height: 96px; resize: vertical; display: block; }
   input { font-size: 16px; }
   .caja.nueva { min-height: 150px; } .caja.nueva.abierta { grid-column: auto; grid-row: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .bloques i, .boton, .mas { transition: none; } .aviso { transition: opacity 200ms ease; translate: 0 0; } }
